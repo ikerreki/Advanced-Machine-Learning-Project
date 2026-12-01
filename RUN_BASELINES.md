@@ -6,6 +6,7 @@ seeds 0, 1 and 2, with the shared protocol in `configs/protocol.yaml`
 You need an NVIDIA GPU with at least 6 GB of memory, Python 3.10 to 3.12, git, and about 10 GB of free disk.
 
 Commands are for Windows PowerShell; Linux/macOS equivalents are given where they differ.
+To run on the course GPU VM instead, see "Running on the course GPU VM" at the end.
 
 ## 1. Get the code
 
@@ -102,3 +103,42 @@ git push origin dev
 
 Keep the `checkpoints/` folder on your machine for now (not in git); later phases do not need it,
 but it lets us re-evaluate without retraining.
+
+## Running on the course GPU VM (Linux, through the jump host)
+
+Before anything (only a person can do this part):
+- Be on the UAB network or the UAB VPN.
+- Have passwordless SSH to the jump host and to the VM (SSH keys). An AI assistant will not type
+  passwords for you, so set the keys up first. Test it: `ssh -o BatchMode=yes <your VM host> nvidia-smi`
+  must print the GPU without asking for anything.
+
+Then, on the VM:
+
+```bash
+git clone https://github.com/ikerreki/Advanced-Machine-Learning-Project.git
+cd Advanced-Machine-Learning-Project && git checkout dev
+nvidia-smi                                   # read "CUDA Version", pick the tag as in step 2
+bash scripts/setup_vm.sh cu126               # venv + torch for that CUDA tag + packages + pretrained weights
+source .venv/bin/activate
+python scripts/prepare_data.py               # needs internet on the VM (see below if it has none)
+python -m pytest -q && python scripts/smoke_test.py
+```
+
+Start the training **detached**, so it keeps running when SSH disconnects:
+
+```bash
+mkdir -p logs && nohup bash scripts/run_phase3.sh > logs/phase3_runner.out 2>&1 &
+tail -f logs/phase3_runner.out               # Ctrl+C stops watching, not the training
+```
+
+Check progress later with `tail logs/phase3_runner.out` and `ls results/`. If the VM rebooted or the
+runner died, start the same `nohup` line again: finished runs are skipped, the interrupted one resumes.
+Do not start it twice at the same time.
+
+**If the VM has no internet:** run `python scripts/prepare_data.py` on a laptop, then copy the converted
+data (about 2.4 GB) and the ResNet18 weights to the VM through the jump host, e.g.
+`scp -r data/nyuv2 cache/torch <your VM host>:Advanced-Machine-Learning-Project/` (create
+`data/` first and move `nyuv2` into it), and install packages from a pip wheel folder copied the same way.
+
+When the 9 runs are done, commit and push the small result files from the VM exactly as in step 7
+(or copy `results/` and `docs/` back to a laptop and push from there).
