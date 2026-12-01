@@ -1,0 +1,11 @@
+# Phase 3: single-task baselines, 3 tasks x 3 seeds, shared protocol (configs/protocol.yaml).
+# Run on the GPU VM with: bash scripts/queue.sh jobs/phase3_single_task.txt 3
+python src/train.py --name single_seg_seed0 --model single --tasks seg --seed 0
+python src/train.py --name single_depth_seed0 --model single --tasks depth --seed 0
+python src/train.py --name single_normal_seed0 --model single --tasks normal --seed 0
+python src/train.py --name single_seg_seed1 --model single --tasks seg --seed 1
+python src/train.py --name single_depth_seed1 --model single --tasks depth --seed 1
+python src/train.py --name single_normal_seed1 --model single --tasks normal --seed 1
+python src/train.py --name single_seg_seed2 --model single --tasks seg --seed 2
+python src/train.py --name single_depth_seed2 --model single --tasks depth --seed 2
+python src/train.py --name single_normal_seed2 --model single --tasks normal --seed 2
