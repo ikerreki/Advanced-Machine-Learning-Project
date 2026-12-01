@@ -1,0 +1,37 @@
+{
+  "n_images": 100,
+  "corr_gt_channel_vs_geometric_xyz": [
+    [
+      0.524,
+      -0.003,
+      0.006
+    ],
+    [
+      0.036,
+      -0.347,
+      0.648
+    ],
+    [
+      -0.01,
+      -0.601,
+      0.329
+    ]
+  ],
+  "gt_channel_to_geometric_axis": [
+    "x",
+    "z",
+    "y"
+  ],
+  "gt_channel_sign_vs_camera_frame(x right, y down, z forward)": [
+    1.0,
+    1.0,
+    -1.0
+  ],
+  "horizontal_channel": 0,
+  "NORMAL_X_CHANNEL_in_code": 0,
+  "mean_angle_depth_normals_vs_gt_deg": {
+    "original": 35.67172788146261,
+    "our_rule": 35.67172788146261,
+    "naive_rule": 58.7032586728882
+  }
+}

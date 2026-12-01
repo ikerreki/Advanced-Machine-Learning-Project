@@ -1,8 +1,7 @@
-# Pinned versions used for the project (Python 3.12).
-# On a GPU machine, install torch/torchvision from the CUDA wheel index that matches the driver, e.g.
-#   pip install torch==2.15.0 torchvision==0.29.2 --index-url https://download.pytorch.org/whl/cu128
-torch==2.15.0
-torchvision==0.29.2
+# Pinned versions (Python 3.10-3.12).
+# torch and torchvision are installed separately, from the CUDA build that matches the
+# machine's NVIDIA driver (see RUN_BASELINES.md). We developed with torch 2.15.0 / torchvision 0.29.2
+# (CPU) and the code works with any torch >= 2.4; every result file records the version used.
 numpy==2.5.4
 matplotlib==3.11.2
 PyYAML==6.0.4
