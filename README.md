@@ -2,7 +2,7 @@
 
 Group project for Advanced Machine Learning (UAB, autumn 2026).
 
-**Authors:** (fill in)
+**Authors:** Miquel Mariquena, Jewker Rodriguez, Joanigga Gimbert
 
 ## Research question
 
