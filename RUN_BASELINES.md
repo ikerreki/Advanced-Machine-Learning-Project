@@ -101,6 +101,9 @@ git commit -m "Phase 3: single-task baselines, 3 seeds"
 git push origin dev
 ```
 
+Optionally, rebuild the overview notebook with the new results before pushing (about a minute):
+`python scripts/build_notebook.py --execute`, then also `git add notebooks docs/figures`.
+
 Keep the `checkpoints/` folder on your machine for now (not in git); later phases do not need it,
 but it lets us re-evaluate without retraining.
 

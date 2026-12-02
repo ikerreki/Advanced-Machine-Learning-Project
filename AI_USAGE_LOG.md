@@ -20,3 +20,13 @@ No code was copied from other repositories unless noted below with source and li
 - **Changed after review:** _(fill in)_
 - **Copied code:** none. The cross-stitch unit follows Misra et al. (2016) and uncertainty
   weighting follows Kendall et al. (2018); both were written from the papers' equations.
+
+## Analysis tooling and overview notebook (2 Dec 2026)
+- **Tool:** Claude Code (Claude Opus 5.5).
+- **Generated:** `src/analysis/results.py` (tables, delta_m, seed statistics), `src/analysis/plots.py`
+  (all figures), `src/analysis/predict.py`, `scripts/build_notebook.py` and the generated
+  `notebooks/project_overview.ipynb`, `tests/test_analysis.py`.
+- **Checks the AI ran:** tables and every plot type tested on fake results shaped like all planned phases;
+  the full notebook executed once on fake results (then deleted) and once on the real data; figures inspected.
+- **Humans checked:** _(fill in)_
+- **Changed after review:** _(fill in)_
