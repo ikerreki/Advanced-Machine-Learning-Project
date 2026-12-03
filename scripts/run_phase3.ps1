@@ -18,3 +18,6 @@ foreach ($seed in $Seeds) {
     }
 }
 & $py src\analysis\summarize.py
+# Rebuild the overview notebook with the new results (needs the notebook packages from requirements.txt).
+& $py scripts\build_notebook.py --execute
+if ($LASTEXITCODE -ne 0) { Write-Host "Notebook not rebuilt: run 'pip install -r requirements.txt', then 'python scripts\build_notebook.py --execute'. Training results are fine." }

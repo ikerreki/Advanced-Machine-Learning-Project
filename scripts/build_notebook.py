@@ -386,8 +386,12 @@ def main():
     nb.metadata["kernelspec"] = {"name": "python3", "display_name": "Python 3", "language": "python"}
     OUT.parent.mkdir(parents=True, exist_ok=True)
     if args.execute:
+        import asyncio
+        import sys
+        if sys.platform == "win32":  # the Jupyter kernel can hang on Windows' default event loop
+            asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
         from nbclient import NotebookClient
-        NotebookClient(nb, timeout=600, kernel_name="python3", resources={"metadata": {"path": str(ROOT)}}).execute()
+        NotebookClient(nb, timeout=300, kernel_name="python3", resources={"metadata": {"path": str(ROOT)}}).execute()
     out = Path(args.out) if args.out else OUT
     nbf.write(nb, out)
     print("wrote", out)

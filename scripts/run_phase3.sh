@@ -18,3 +18,5 @@ for seed in 0 1 2; do
   done
 done
 python src/analysis/summarize.py
+# Rebuild the overview notebook with the new results (needs the notebook packages from requirements.txt).
+python scripts/build_notebook.py --execute || echo "Notebook not rebuilt: run 'pip install -r requirements.txt', then 'python scripts/build_notebook.py --execute'. Training results are fine."

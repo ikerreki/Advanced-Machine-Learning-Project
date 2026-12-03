@@ -74,8 +74,14 @@ powershell -ExecutionPolicy Bypass -File scripts\run_phase3.ps1     # Linux/macO
   skipped and the interrupted one resumes from its last checkpoint (every 5 epochs).
 - Logs: `logs/<run>_<time>.log`. Results: `results/single_<task>_seed<k>.json`.
 
-At the end the script runs `src/analysis/summarize.py`, which writes
-`docs/results_phase3.md`, `docs/tables/phase3_single.tex` and `docs/figures/phase3_curves.png`.
+At the end the script automatically
+- runs `src/analysis/summarize.py`: `docs/results_phase3.md`, `docs/tables/phase3_single.tex`,
+  `docs/figures/phase3_curves_<task>.png`;
+- rebuilds the overview notebook with the new results: `notebooks/project_overview.ipynb`
+  and `docs/figures/nb_*.png`.
+
+If you pulled the repo again after installing, run `pip install -r requirements.txt` once more
+(the notebook needs a few extra packages).
 
 ## 6. Sanity checks before sharing
 
@@ -96,13 +102,10 @@ If a model is close to the trivial baseline, something is broken: do not tune, t
 Commit only the small files (the large ones are already ignored by git):
 
 ```powershell
-git add results/single_*.json docs/results_phase3.md docs/tables docs/figures/phase3_curves.png docs/phase0_environment.md
+git add results/single_*.json docs/results_phase3.md docs/tables docs/figures notebooks docs/phase0_environment.md
 git commit -m "Phase 3: single-task baselines, 3 seeds"
 git push origin dev
 ```
-
-Optionally, rebuild the overview notebook with the new results before pushing (about a minute):
-`python scripts/build_notebook.py --execute`, then also `git add notebooks docs/figures`.
 
 Keep the `checkpoints/` folder on your machine for now (not in git); later phases do not need it,
 but it lets us re-evaluate without retraining.
