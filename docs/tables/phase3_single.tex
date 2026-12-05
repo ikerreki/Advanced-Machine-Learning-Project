@@ -1,0 +1,32 @@
+% segmentation
+\begin{tabular}{lll}
+\toprule
+task & \multicolumn{2}{r}{seg} \\
+metric & mIoU (\%) & pixel acc (\%) \\
+\midrule
+single-task ResNet18 (3 seeds) & 46.72 $\pm$ 0.52 & 70.19 $\pm$ 0.25 \\
+trivial (constant) & 1.97 & 25.64 \\
+\bottomrule
+\end{tabular}
+
+% depth
+\begin{tabular}{lllll}
+\toprule
+task & \multicolumn{4}{r}{depth} \\
+metric & abs err (m) & abs rel & RMSE (m) & $\delta<$1.25 (\%) \\
+\midrule
+single-task ResNet18 (3 seeds) & 0.48 $\pm$ 0.00 & 0.20 $\pm$ 0.00 & 0.69 $\pm$ 0.00 & 69.14 $\pm$ 0.19 \\
+trivial (constant) & 0.94 & 0.44 & 1.24 & 38.56 \\
+\bottomrule
+\end{tabular}
+
+% normals
+\begin{tabular}{llllll}
+\toprule
+task & \multicolumn{5}{r}{normal} \\
+metric & mean angle ($^\circ$) & median angle ($^\circ$) & $<$11.25$^\circ$ (\%) & $<$22.5$^\circ$ (\%) & $<$30$^\circ$ (\%) \\
+\midrule
+single-task ResNet18 (3 seeds) & 26.35 $\pm$ 0.05 & 20.80 $\pm$ 0.18 & 26.77 $\pm$ 0.43 & 53.44 $\pm$ 0.35 & 66.36 $\pm$ 0.21 \\
+trivial (constant) & 49.66 & 50.37 & 1.36 & 8.32 & 17.00 \\
+\bottomrule
+\end{tabular}
