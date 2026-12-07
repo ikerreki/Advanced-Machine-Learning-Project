@@ -57,9 +57,16 @@ class DinoHead(nn.Module):
         self.refine = conv_bn_relu(width, width, 3)
         self.out = nn.Conv2d(width, OUT_CHANNELS[task], 1)
 
-    def forward(self, feats, out_size=(288, 384), return_logits_only=False):
+    def forward(self, feats, out_size=(288, 384), return_logits_only=False, low_res=False):
         x = self.reduce(feats)
         x = F.interpolate(x, scale_factor=4, mode="bilinear", align_corners=False)
         x = self.refine(x)
-        y = F.interpolate(self.out(x), size=out_size, mode="bilinear", align_corners=False)
+        y = self.out(x)                       # (B, C, 4*20, 4*27) = (B, C, 80, 108)
+        if low_res:
+            # Raw output before the last (bilinear) upsampling. For segmentation logits,
+            # upsampling these later gives exactly the full-resolution logits, so the teacher
+            # cache can be 14x smaller. Not finalised: callers that need depth/normals use
+            # the full-resolution path.
+            return y
+        y = F.interpolate(y, size=out_size, mode="bilinear", align_corners=False)
         return y if return_logits_only else finalize(self.task, y)

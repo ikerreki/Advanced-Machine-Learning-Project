@@ -93,10 +93,16 @@ def test_flip_rule_on_synthetic_plane():
 def test_flip_sample_keeps_alignment():
     arrays = D.make_synthetic_arrays(n=1, h=4, w=6)
     s = {"image": arrays["image"][0].astype(np.float32), "seg": arrays["seg"][0],
-         "normal": arrays["normal"][0].astype(np.float32), "teacher_seg": np.random.rand(13, 4, 6)}
+         "normal": arrays["normal"][0].astype(np.float32), "teacher_seg": np.random.rand(13, 4, 6),
+         "teacher_depth": np.random.rand(1, 4, 6),
+         "teacher_normal": arrays["normal"][0].astype(np.float32)}
     f = D.hflip_sample(s)
     assert np.array_equal(f["seg"], s["seg"][:, ::-1])
     assert np.array_equal(f["teacher_seg"], s["teacher_seg"][..., ::-1])
+    assert np.array_equal(f["teacher_depth"], s["teacher_depth"][..., ::-1])
+    # cached teacher normals follow the same sign rule as the ground-truth normals
+    assert np.array_equal(f["teacher_normal"][0], -s["teacher_normal"][0, :, ::-1])
+    assert np.array_equal(f["teacher_normal"][1:], s["teacher_normal"][1:, :, ::-1])
     assert np.array_equal(f["normal"][1:], s["normal"][1:, :, ::-1])
     assert np.array_equal(f["normal"][0], -s["normal"][0, :, ::-1])
     assert np.array_equal(D.hflip_sample(f)["normal"], s["normal"])  # flipping twice is identity

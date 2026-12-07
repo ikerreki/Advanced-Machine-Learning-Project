@@ -287,3 +287,58 @@ def prediction_grid(samples, columns, save=None, title=None):
         fig.suptitle(title)
     fig.tight_layout()
     return _save(fig, save)
+
+
+# ---------------------------------------------------------------- multi-task (phases 4-5)
+
+def pair_transfer_matrix(pair_deltas: dict, save=None,
+                         title="Task pairs with hard sharing: change of the row task (%, + = better)"):
+    """pair_deltas: {(task A, task B): {'delta_A': array, 'delta_B': array}} from the pair runs.
+    Cell (row A, column B) = mean change of task A's main metric when it shares the encoder with B,
+    against A's single-task baseline. Diagonal = the baseline itself (0)."""
+    names = [t for t in TASKS if any(t in pair for pair in pair_deltas)]
+    m = np.full((len(names), len(names)), np.nan)
+    s = np.full_like(m, np.nan)
+    for i in range(len(names)):
+        m[i, i], s[i, i] = 0.0, 0.0
+    for pair, d in pair_deltas.items():
+        for a in pair:
+            b = pair[1] if a == pair[0] else pair[0]
+            if f"delta_{a}" in d:
+                m[names.index(a), names.index(b)], s[names.index(a), names.index(b)] = mean_std(d[f"delta_{a}"])
+    lim = max(1.0, np.nanmax(np.abs(m)))
+    fig, ax = plt.subplots(figsize=(1.4 * len(names) + 2.2, 1.2 * len(names) + 1.4))
+    im = ax.imshow(m, cmap="RdBu", vmin=-lim, vmax=lim)
+    for i in range(len(names)):
+        for j in range(len(names)):
+            if i == j:
+                ax.text(j, i, "baseline", ha="center", va="center", fontsize=8, color="grey")
+            elif not np.isnan(m[i, j]):
+                sd = "" if np.isnan(s[i, j]) else f"\n± {s[i, j]:.1f}"
+                ax.text(j, i, f"{m[i, j]:+.1f}{sd}", ha="center", va="center", fontsize=9,
+                        color="white" if abs(m[i, j]) > 0.6 * lim else "black")
+    labels = [TASK_LABEL[t] for t in names]
+    ax.set_xticks(range(len(names)), [f"with {l}" for l in labels])
+    ax.set_yticks(range(len(names)), labels)
+    ax.set_ylabel("task evaluated"); ax.grid(False)
+    fig.colorbar(im, ax=ax, fraction=0.046, label="Δ main metric (%)")
+    ax.set_title(title, fontsize=10)
+    fig.tight_layout()
+    return _save(fig, save)
+
+
+def lambda_sweep(rows, save=None, title="Soft sharing: choice of λ on val (seed 0)"):
+    """rows: output of src/analysis/select_lambda.select (one dict per lambda, val deltas in %)."""
+    lams = [r["lambda"] for r in rows]
+    fig, ax = plt.subplots(figsize=(5.5, 3.2))
+    for key, color, label in (("delta_seg", TASK_COLOR["seg"], "Δ seg"), ("delta_depth", TASK_COLOR["depth"], "Δ depth"),
+                              ("delta_normal", TASK_COLOR["normal"], "Δ normals"), ("delta_m", "#333333", "Δm")):
+        ax.plot(lams, [r[key] for r in rows], marker="o", color=color, label=label, lw=2 if key == "delta_m" else 1)
+    ax.axhline(0, color="black", lw=0.8)
+    ax.set_xscale("log")
+    ax.set_xlabel("λ (weight of the L2 penalty between encoders)")
+    ax.set_ylabel("val change vs single-task (%)")
+    ax.set_title(title)
+    ax.legend(fontsize=8, ncol=2)
+    fig.tight_layout()
+    return _save(fig, save)

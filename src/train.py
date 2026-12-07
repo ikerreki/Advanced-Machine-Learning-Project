@@ -7,12 +7,25 @@ differs between runs is only which heads exist and which signal trains each head
   --tasks          heads in the model
   --label_tasks    heads trained with real labels (the only labels the loader returns)
   --teacher_tasks  heads trained to imitate a cached teacher (weight --kd_alpha)
-  --eval_tasks     tasks evaluated on val/test (default: label_tasks)
+  --eval_tasks     tasks evaluated on val/test and used to pick the best epoch
+                   (default: the main task, i.e. the first of --tasks, for --model student;
+                   label_tasks otherwise). This keeps V1-V4 strictly comparable: every
+                   student variant is selected and reported on its main task only.
 
 Examples
   single-task:   --model single --tasks seg
   hard MTL:      --model mtl_hard --tasks seg depth normal
+  soft MTL (L2): --model mtl_soft_l2 --tasks seg depth normal --soft_lambda 1e-2
   V3 (seg<-depth teacher): --model student --tasks seg depth --label_tasks seg --teacher_tasks depth
+  V4 (seg + real depth):   --model student --tasks seg depth --label_tasks seg depth
+
+Distillation loss: L = L_A(real labels) + kd_alpha * L_KD (P5 used (1-a)*hard + a*soft;
+here kd_alpha is a free weight so the weight on task A is the same in V1 to V4).
+
+Cached teacher outputs (cache/teacher/<task>/train.npy) must be (795, C, h, w), indexed
+like the Hugging Face train split (the same index the images use), and hold the final
+teacher outputs (seg logits, depth in metres, unit normals). If h, w differ from the
+image size they are bilinearly upsampled here (normals re-normalised afterwards).
 
 Training is resumable: checkpoints/<name>/last.pt is written every few epochs and
 picked up automatically if the run is restarted.
@@ -50,13 +63,17 @@ def parse_args(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--config", default=str(ROOT / "configs" / "protocol.yaml"))
     ap.add_argument("--name", required=True, help="run name; results/<name>.json")
-    ap.add_argument("--model", default="single", choices=["single", "mtl_hard", "mtl_soft", "student"])
+    ap.add_argument("--model", default="single", choices=["single", "mtl_hard", "mtl_soft_l2", "mtl_soft", "student"])
+    ap.add_argument("--soft_lambda", type=float, default=1e-2,
+                    help="weight of the L2 penalty between task encoders (mtl_soft_l2 only)")
     ap.add_argument("--tasks", nargs="+", required=True, choices=TASKS)
     ap.add_argument("--label_tasks", nargs="*", default=None)
     ap.add_argument("--teacher_tasks", nargs="*", default=[])
     ap.add_argument("--eval_tasks", nargs="*", default=None)
     ap.add_argument("--kd_alpha", type=float, default=1.0)
     ap.add_argument("--kd_T", type=float, default=2.0)
+    # "sum" is the naive MTL loss used for every reported result. "uncertainty" (Kendall et al.,
+    # 2018) is kept only as an optional extra: it was not covered in the lectures.
     ap.add_argument("--weighting", default="sum", choices=["sum", "uncertainty"])
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--select_on", default="val", choices=["val"], help="checkpoint selection split (never test)")
@@ -79,7 +96,11 @@ def parse_args(argv=None):
     if args.no_amp:
         cfg["amp"] = False
     args.label_tasks = list(args.tasks) if args.label_tasks is None else args.label_tasks
-    args.eval_tasks = list(args.label_tasks) if args.eval_tasks is None else args.eval_tasks
+    if args.eval_tasks is None:
+        # A student is judged only on its main task in every variant (V1-V4). Otherwise V4,
+        # which has labels for two tasks, would pick its epoch by the joint delta_m while
+        # V1-V3 pick it by task A alone, and the comparison would be unfair.
+        args.eval_tasks = [args.tasks[0]] if args.model == "student" else list(args.label_tasks)
     for t in args.label_tasks + args.teacher_tasks + args.eval_tasks:
         assert t in args.tasks, f"task {t} has no head; add it to --tasks"
     return args, cfg
@@ -157,12 +178,21 @@ class UncertaintyWeights(torch.nn.Module):
         return sum(torch.exp(-self.log_vars[t]) * l + self.log_vars[t] for t, l in losses.items())
 
 
+def match_size(target, size, task):
+    """Bilinearly resizes a cached teacher output (B, C, h, w) to the student output size.
+    Does nothing when the cache is already at full resolution."""
+    if tuple(target.shape[-2:]) == tuple(size):
+        return target
+    target = F.interpolate(target, size=size, mode="bilinear", align_corners=False)
+    return F.normalize(target, dim=1) if task == "normal" else target
+
+
 def compute_losses(out, batch, args):
     """Returns ({label task: loss}, {teacher task: kd loss})."""
     label = {t: TASK_LOSS[t](out[t], batch[t], batch[f"{t}_valid"]) for t in args.label_tasks}
     kd = {}
     for t in args.teacher_tasks:
-        target = batch[f"teacher_{t}"]
+        target = match_size(batch[f"teacher_{t}"].float(), out[t].shape[-2:], t)
         everywhere = torch.ones(target.shape[0], *target.shape[-2:], dtype=torch.bool, device=target.device)
         # The teacher predicts every pixel, so no ground-truth mask of task t is used here.
         kd[t] = KD_LOSS[t](out[t], target, everywhere, args.kd_T) if t == "seg" else KD_LOSS[t](out[t], target, everywhere)
@@ -241,6 +271,8 @@ def main(argv=None):
     state = {"epoch": 0, "step": 0, "best_score": -float("inf"), "best_epoch": -1, "history": [],
              "grad_cos": [], "reference": load_reference(args), "train_time": 0.0}
     last = ckpt_dir / "last.pt"
+    best_path = ckpt_dir / "best.pt"
+    best_state = None  # CPU copy of the best-on-val weights; also stored inside last.pt
     if last.exists():  # resume after a crash or a time limit
         ck = torch.load(last, map_location=device, weights_only=False)
         model.load_state_dict(ck["model"]); opt.load_state_dict(ck["opt"]); sched.load_state_dict(ck["sched"])
@@ -248,7 +280,15 @@ def main(argv=None):
             weighter.load_state_dict(ck["weighter"])
         state = ck["state"]
         torch.set_rng_state(ck["rng_cpu"]); np.random.set_state(ck["rng_np"])
-        logging.info("resumed from %s at epoch %d", last, state["epoch"])
+        # best.pt on disk may come from epochs after this checkpoint, i.e. from the run that
+        # was interrupted and is now being redone. Restore the best weights that belong to
+        # the resumed state, so the final evaluation and best_epoch always agree.
+        best_state = ck.get("best_model")
+        if best_state is not None:
+            torch.save(best_state, best_path)
+        elif best_path.exists():
+            best_path.unlink()
+        logging.info("resumed from %s at epoch %d (best so far: epoch %d)", last, state["epoch"], state["best_epoch"])
 
     log_grads = args.model == "mtl_hard" and len(args.label_tasks) > 1
     while state["epoch"] < cfg["epochs"]:
@@ -267,6 +307,10 @@ def main(argv=None):
             out = {t: v.float() for t, v in out.items()}
             label, kd = compute_losses(out, batch, args)
             total = (weighter(label) if weighter else sum(label.values())) + args.kd_alpha * sum(kd.values())
+            extra = {}
+            if args.model == "mtl_soft_l2":  # Lecture 5: + lambda * sum_{i<j} ||theta_i - theta_j||^2
+                extra["sharing_penalty"] = model.sharing_penalty()
+                total = total + args.soft_lambda * extra["sharing_penalty"]
             if log_grads and state["step"] % cfg["grad_log_every"] == 0:
                 state["grad_cos"].append({"step": state["step"], **gradient_cosines(model, label)})
             opt.zero_grad(set_to_none=True)
@@ -275,7 +319,7 @@ def main(argv=None):
             sched.step()
             state["step"] += 1
             n += 1
-            for k, v in {**label, **{f"kd_{t}": v for t, v in kd.items()}, "total": total}.items():
+            for k, v in {**label, **{f"kd_{t}": v for t, v in kd.items()}, **extra, "total": total}.items():
                 sums[k] = sums.get(k, 0.0) + float(v)
         state["train_time"] += time.time() - t0
 
@@ -294,7 +338,8 @@ def main(argv=None):
         state["history"].append(row)
         if score > state["best_score"]:
             state["best_score"], state["best_epoch"] = score, epoch + 1
-            torch.save(model.state_dict(), ckpt_dir / "best.pt")
+            best_state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
+            torch.save(best_state, best_path)
         logging.info("epoch %d | loss %s | val %s | score %.4f (best %.4f @ %d) | %.0fs", epoch + 1,
                      {k: round(v, 4) for k, v in row["train_loss"].items()},
                      {t: {k: round(v, 4) for k, v in m.items()} for t, m in row["val"].items()},
@@ -303,10 +348,11 @@ def main(argv=None):
         if state["epoch"] % cfg["ckpt_every"] == 0 or state["epoch"] == cfg["epochs"]:
             torch.save({"model": model.state_dict(), "opt": opt.state_dict(), "sched": sched.state_dict(),
                         "weighter": weighter.state_dict() if weighter else None, "state": state,
+                        "best_model": best_state,
                         "rng_cpu": torch.get_rng_state(), "rng_np": np.random.get_state()}, last)
 
     # final evaluation of the best-on-val checkpoint
-    model.load_state_dict(torch.load(ckpt_dir / "best.pt", map_location=device))
+    model.load_state_dict(torch.load(best_path, map_location=device))
     metrics = {"val": evaluate(model, val_loader, args.eval_tasks, device, amp_dtype, args.limit_batches),
                "test": evaluate(model, make_eval_loader("test", args, cfg), args.eval_tasks, device, amp_dtype,
                                 args.limit_batches)}

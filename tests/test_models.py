@@ -1,7 +1,7 @@
 """Output shapes, output constraints and parameter counts of the ResNet18-based models."""
 import torch
 
-from src.models import CrossStitchNet, MultiTaskNet, SingleTaskNet, Student
+from src.models import CrossStitchNet, MultiTaskNet, SingleTaskNet, SoftSharingNet, Student, build_model
 from src.models.heads import DinoHead
 from src.utils import count_params
 
@@ -31,6 +31,30 @@ def test_cross_stitch_init_and_forward():
     assert torch.allclose(a.diag(), torch.full((3,), 0.9)) and torch.isclose(a[0, 1], torch.tensor(0.05))
     out = net(torch.randn(1, 3, 64, 96))
     assert set(out) == {"seg", "depth", "normal"} and out["seg"].shape == (1, 13, 64, 96)
+
+
+def test_soft_sharing_penalty():
+    net = SoftSharingNet(("seg", "depth"), pretrained=False)
+    # same starting weights for both encoders (as with ImageNet init) -> penalty exactly 0
+    net.encoders["depth"].load_state_dict(net.encoders["seg"].state_dict())
+    assert net.sharing_penalty().item() == 0.0
+    # move one weight of one encoder by 0.5 -> penalty 0.25
+    with torch.no_grad():
+        next(net.encoders["depth"].parameters()).view(-1)[0] += 0.5
+    assert abs(net.sharing_penalty().item() - 0.25) < 1e-5
+    # the penalty is differentiable and pulls both encoders together
+    net.sharing_penalty().backward()
+    g_seg = next(net.encoders["seg"].parameters()).grad.view(-1)[0]
+    g_depth = next(net.encoders["depth"].parameters()).grad.view(-1)[0]
+    assert g_seg.item() < 0 < g_depth.item()
+
+
+def test_soft_sharing_forward_and_params():
+    net = build_model("mtl_soft_l2", ("seg", "depth", "normal"), pretrained=False)
+    out = net(torch.randn(1, 3, 64, 96))
+    assert set(out) == {"seg", "depth", "normal"} and out["depth"].shape == (1, 1, 64, 96)
+    single = count_params(SingleTaskNet("seg", pretrained=False))
+    assert 2.9 * single < count_params(net) < 3.1 * single
 
 
 def test_student_heads():

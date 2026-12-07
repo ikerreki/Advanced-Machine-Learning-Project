@@ -17,9 +17,11 @@ The full plan is in `PROJECT_BUILD_INSTRUCTIONS.md`.
 | 0 Environment | local CPU env done; GPU smoke test done on Colab (T4), see `docs/phase0_environment.md` |
 | 1 Data | done, see `docs/phase1_data.md` |
 | 2 Metrics and losses | done, see `docs/phase2_metrics.md` |
-| 3 Single-task baselines | done (9 runs, 3 seeds), see `docs/phase3_baselines.md` and `docs/results_phase3.md`. Run on Colab with a T4 (`notebooks/phase3_colab.ipynb`) because the course VM was not reachable yet; we will try it on the VM once it is available |
-| 4-5 Multi-task (hard and cross-stitch) | code tested on CPU; **run `jobs/phase4_5_mtl.txt`** (see the end of `RUN_BASELINES.md`; Colab: `notebooks/phase4_5_colab.ipynb`) |
-| 6-8 | code partly written; not run |
+| 3 Single-task baselines | done (9 runs, 3 seeds), see `docs/results_phase3.md`. Run on Colab with a T4 (`notebooks/phase3_colab.ipynb`) because the course VM was not reachable yet; we will try it on the VM once it is available |
+| 4 Hard sharing | code ready, not run: `jobs/phase4_mtl_hard.txt` (3 tasks x 3 seeds, then E6 task pairs); on Colab `notebooks/multitask_colab.ipynb` |
+| 5 Soft sharing | code ready, not run: L2 penalty between task encoders as in Lecture 5 (`--model mtl_soft_l2`); lambda chosen on val (`jobs/phase5_mtl_soft_lambda.txt`, then `src/analysis/select_lambda.py`); cross-stitch kept as an extra |
+| 6 DINOv2 teachers | code ready, not run with the real weights: `jobs/phase6_teachers.txt` |
+| 7-8 | distillation runs and final analysis: training loop ready, job lists to do |
 
 ## Quick start
 ```bash

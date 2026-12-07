@@ -1,0 +1,13 @@
+# Phase 5, step 1: SOFT parameter sharing as in Lecture 5 (one ResNet18 per task, tied by
+#   L = L_seg + L_depth + L_normal + lambda * sum_{i<j} ||theta_i - theta_j||^2 ).
+# Choose lambda on VAL with seed 0 only. lambda -> 0 gives three independent networks (like the
+# baselines); a large lambda forces the encoders to stay equal (close to hard sharing).
+# All encoders start from the same ImageNet weights, so the penalty starts at exactly 0.
+# Run: bash scripts/queue.sh jobs/phase5_mtl_soft_lambda.txt 1   (about 35-45 min per run on a T4)
+# Then: python src/analysis/select_lambda.py   -> picks lambda on val and writes
+#       jobs/phase5_mtl_soft_seeds.txt (seeds 1 and 2 with that lambda).
+
+python src/train.py --name mtl_soft_l2_lam0.001_seed0 --model mtl_soft_l2 --tasks seg depth normal --seed 0 --soft_lambda 0.001
+python src/train.py --name mtl_soft_l2_lam0.01_seed0 --model mtl_soft_l2 --tasks seg depth normal --seed 0 --soft_lambda 0.01
+python src/train.py --name mtl_soft_l2_lam0.1_seed0 --model mtl_soft_l2 --tasks seg depth normal --seed 0 --soft_lambda 0.1
+python src/train.py --name mtl_soft_l2_lam1_seed0 --model mtl_soft_l2 --tasks seg depth normal --seed 0 --soft_lambda 1

@@ -1,0 +1,9 @@
+# Phase 5, soft sharing with CROSS-STITCH units (Misra et al., 2016): one ResNet18 per task; after each of the
+# 4 ResNet stages the three feature maps are mixed, x_i' = sum_j alpha_ij * x_j, with one learned 3x3 alpha
+# matrix per stage (4 x 9 = 36 numbers, initialised at 0.9 on the diagonal and 0.05 elsewhere).
+# Same protocol and naive summed loss as phase 4. The alpha matrices are saved every epoch in the result file.
+# Run: bash scripts/queue.sh jobs/phase5_cross_stitch.txt 1   (about 35-45 min per run on a T4)
+
+python src/train.py --name mtl_soft_seed0 --model mtl_soft --tasks seg depth normal --seed 0
+python src/train.py --name mtl_soft_seed1 --model mtl_soft --tasks seg depth normal --seed 1
+python src/train.py --name mtl_soft_seed2 --model mtl_soft --tasks seg depth normal --seed 2
