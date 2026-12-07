@@ -148,3 +148,21 @@ data (about 2.4 GB) and the ResNet18 weights to the VM through the jump host, e.
 
 When the 9 runs are done, commit and push the small result files from the VM exactly as in step 7
 (or copy `results/` and `docs/` back to a laptop and push from there).
+
+## Next: phases 4 and 5 (multi-task models)
+
+Same machine setup as above. The multi-task runs need the phase 3 result files (they are in git), because
+each run picks its best epoch by comparing with the single-task val numbers. Nine runs, in this order:
+hard sharing and cross-stitch for seed 0, then seeds 1 and 2, then hard sharing with uncertainty weighting
+(an optional extra row). Rough time on a T4: about 15 minutes per hard-sharing run and 40 per cross-stitch
+run (estimate, not measured yet), so about 3.5 hours in total.
+
+- **Your own GPU or the VM:** `git pull`, `pip install -r requirements.txt`, then
+  `python scripts/run_jobs.py jobs/phase4_5_mtl.txt` (on the VM, wrap it in `nohup ... &` as above).
+  It skips finished runs, resumes interrupted ones, and rebuilds the overview notebook at the end.
+- **Colab:** make a new `aml_repo_dev.bundle` from the latest dev (`git pull`, then
+  `git bundle create aml_repo_dev.bundle dev`), upload it to `MyDrive/aml_project/`, open
+  `notebooks/phase4_5_colab.ipynb` and Run all. It zips the files to commit into
+  `MyDrive/aml_project/phase4_5_mtl_results.zip`.
+
+Then commit `results/mtl_*.json`, `docs/figures/nb_*.png` and `notebooks/project_overview.ipynb`, and push to `dev`.

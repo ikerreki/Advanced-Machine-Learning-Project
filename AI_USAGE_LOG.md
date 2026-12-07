@@ -30,3 +30,14 @@ No code was copied from other repositories unless noted below with source and li
   the full notebook executed once on fake results (then deleted) and once on the real data; figures inspected.
 - **Humans checked:** _(fill in)_
 - **Changed after review:** _(fill in)_
+
+## Phase 3 review and phases 4-5 preparation (7 Dec 2026)
+- **Tool:** Claude Code (Claude Opus 5.5).
+- **Phase 3 runs:** trained by Joan on Colab with his own notebook (`notebooks/phase3_colab.ipynb`); the AI
+  checked that all 9 result files used the frozen protocol and the pushed code, and drafted `docs/phase3_baselines.md`.
+- **Generated:** `scripts/run_jobs.py` (cross-platform job runner), `jobs/phase4_5_mtl.txt`,
+  `scripts/make_colab_notebook.py` and `notebooks/phase4_5_colab.ipynb` (derived from Joan's notebook).
+- **Checks the AI ran:** short CPU runs of hard sharing (sum and uncertainty weighting) and cross-stitch,
+  confirming that gradient cosines, uncertainty weights and cross-stitch matrices are logged; the runner's
+  skip/resume logic; the Colab notebook validates and its code cells parse.
+- **Humans checked:** _(fill in)_
