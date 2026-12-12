@@ -183,7 +183,7 @@ the epoch is chosen on val, numbers are on test, mean ± std over 3 seeds.
 code("""
 singles = {t: groups.get(f"single_{t}", []) for t in R.TASKS}
 if not any(singles.values()):
-    pending("results/single_<task>_seed<k>.json (run RUN_BASELINES.md)")
+    pending("results/single_<task>_seed<k>.json (run jobs/phase3_single_task.txt)")
 else:
     for t, runs in singles.items():
         if runs:
