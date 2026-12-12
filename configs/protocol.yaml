@@ -1,0 +1,13 @@
+# Shared training protocol for every comparable ResNet18 experiment (phases 3, 4, 5, 7).
+# Change it only during the one allowed tuning round of phase 3, then freeze it.
+epochs: 100
+batch_size: 16
+lr_encoder: 1.0e-4
+lr_head: 1.0e-3
+weight_decay: 1.0e-4
+warmup_epochs: 3
+color_jitter: 0.0      # 0 = flip-only augmentation
+num_workers: 4
+ckpt_every: 5          # epochs between resumable checkpoints
+grad_log_every: 200    # steps between gradient-conflict measurements (multi-task runs only)
+amp: true              # bf16 autocast on GPUs that support it

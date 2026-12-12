@@ -1,78 +1,62 @@
-# Multi-task knowledge distillation on NYUv2
+# Cross-task knowledge distillation and multi-task learning on NYUv2
 
-Group project for Advanced Machine Learning (UAB, autumn 2026).
+Group project for Advanced Machine Learning (UAB, autumn 2026). Report due 12 Dec, talks 17 and 19 Dec.
 
-**Authors:** Miquel Mariquena, Jewker Rodriguez, Joanigga Gimbert
+**Authors:** Miquel Requena, Iker Rodriguez, Joan Gimbert
 
 ## Research question
+How much does knowing one task help another? On NYUv2 (semantic segmentation, depth, surface
+normals) we compare single-task models, multi-task models with hard and soft (cross-stitch)
+sharing, and **cross-task distillation**: a small student learns task A while a frozen-DINOv2
+teacher of a different task B guides it, without ever seeing B's labels.
 
-Can a small multi-task student, distilled from a large pretrained teacher, match
-the teacher on indoor scene understanding (semantic segmentation, depth and
-surface normals) while being much cheaper to run? How does distillation compare
-with loss balancing methods (uncertainty weighting, GradNorm) when tasks
-interfere with each other (negative transfer)? And what does the student inherit
-from the teacher?
+## Status
+| Phase | State |
+|---|---|
+| 0 Environment | local CPU env done; GPU smoke test done on Colab (T4), see `docs/phase0_environment.md` |
+| 1 Data | done, see `docs/phase1_data.md` |
+| 2 Metrics and losses | done, see `docs/phase2_metrics.md` |
+| 3 Single-task baselines | done (9 runs, 3 seeds), see `docs/phase3_baselines.md` and `docs/results_phase3.md`. Run on Colab with a T4 (`notebooks/phase3_colab.ipynb`) because the course VM was not reachable yet. Re-run on the VM (L40S) on 12 Dec with the same results, see `docs/phase3_vm_rerun.md` |
+| 4-5 Multi-task (hard and cross-stitch) | code tested on CPU; running on the VM now; **run `jobs/phase4_5_mtl.txt`** (see the end of `RUN_BASELINES.md`; Colab: `notebooks/phase4_5_colab.ipynb`) |
+| 6-8 | code partly written; not run |
 
-## Plan
-
-| Phase | Dates | Goal |
-|---|---|---|
-| 1. Setup and baselines | until 19 Nov | Data, metrics, single-task and naive multi-task students |
-| 2. Teacher | 20 to 26 Nov | Pretrained backbone with three task heads trained on NYUv2 |
-| 3. Distillation | 27 Nov to 3 Dec | Logit and feature distillation into the student |
-| 4. Compression and analysis | 4 to 8 Dec | Quantisation or pruning, what the student inherits |
-| 5. Report and talk | report 12 Dec, talks 17 and 19 Dec | 10 page report and oral presentation |
-
-## Data
-
-NYUv2 from Hugging Face (`tanganke/nyuv2`): 795 training images and 654
-validation images (used as the test set), each 288x384 with segmentation, depth
-and surface normals. The first notebook prints the real value ranges. Check them
-before trusting the assumptions in `src/data.py`.
-
-## Setup
-
+## Quick start
 ```bash
+python -m venv .venv && source .venv/bin/activate      # Windows: .\.venv\Scripts\Activate.ps1
+pip install torch torchvision --index-url https://download.pytorch.org/whl/cu126   # match your driver
 pip install -r requirements.txt
-python -m pytest tests -q          # quick sanity check, no dataset needed
+python scripts/prepare_data.py      # download + clean + convert NYUv2 (about 3 GB)
+python -m pytest -q                 # all tests must pass
 ```
+Then follow `RUN_BASELINES.md` to train the phase 3 baselines.
 
-Open `notebooks/01_explore_nyuv2.ipynb` first to look at the data.
-
-## Baselines (phase 1)
-
+## Overview notebook (for the report and the talks)
+`notebooks/project_overview.ipynb` tells the whole project in report order: data, metrics and trivial
+references, baselines, multi-task learning, teachers, cross-task distillation, predictions, one master table.
+It only reads saved results, so it runs on a laptop in about a minute; sections without results yet say
+*pending*. Open it in VS Code (Python + Jupyter extensions, kernel = `.venv`) or Jupyter, and "Run All".
+Figures are also written to `docs/figures/nb_*.png`. After pulling new results, rebuild it with outputs:
 ```bash
-# one model per task
-python -m src.train_baseline --tasks seg --name stl_seg
-python -m src.train_baseline --tasks depth --name stl_depth
-python -m src.train_baseline --tasks normal --name stl_normal
-
-# naive multi-task: shared encoder, summed losses
-python -m src.train_baseline --tasks seg depth normal --name mtl_naive
+python scripts/build_notebook.py --execute
 ```
-
-Results are written to `results/<name>.json`. Compare them with
-`delta_m` in `src/metrics.py` to see whether tasks help or hurt each other.
-
-## Notes on evaluation
-
-The `val` split is the test set, so do not pick epochs or hyperparameters by
-looking at it. The baseline script reports only the final epoch. If you need
-model selection, hold out part of the training set.
+All plotting code is in `src/analysis/plots.py` and all tables in `src/analysis/results.py`, shared by the
+notebook and the scripts, so a figure looks the same everywhere.
 
 ## Repo layout
-
 ```
-src/data.py            dataset loading, resizing, normalisation, masks
-src/metrics.py         mIoU, depth errors, normal angle error, delta_m
-src/models.py          ResNet encoder with one light decoder per task, losses
-src/train_baseline.py  training and evaluation entry point
-notebooks/             exploration
-tests/                 synthetic data checks
-AI_USAGE_LOG.md        required AI usage disclosure, keep it updated
+src/data.py            cleaning, valid masks, splits, flip rule, dataset
+src/metrics.py         mIoU, depth errors, normal angle errors, delta_m
+src/losses.py          masked task losses and distillation losses
+src/models/            ResNet18 encoder, FPN head, single-task, hard MTL, cross-stitch, student
+src/train.py           one resumable training loop for every ResNet experiment
+src/analysis/          result tables (results.py), figures (plots.py), predictions (predict.py)
+notebooks/             project_overview.ipynb (generated by scripts/build_notebook.py), phase3_colab.ipynb (phase 3 runs)
+scripts/               data preparation and checks, run scripts, VM helpers
+configs/protocol.yaml  the shared training protocol
+jobs/                  job lists for scripts/queue.sh on the GPU VM
+docs/                  one write-up per phase, figures, tables
+results/               one JSON per run (committed)
 ```
 
 ## AI usage
-
-The course requires an AI usage section in the report. Keep `AI_USAGE_LOG.md`
-up to date as you go, so writing that section at the end takes five minutes.
+The course requires an AI usage section in the report; see `AI_USAGE_LOG.md`.

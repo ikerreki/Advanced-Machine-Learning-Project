@@ -1,0 +1,19 @@
+# Phases 4 and 5: multi-task models, same protocol as the baselines (configs/protocol.yaml).
+# Run with:  python scripts/run_jobs.py jobs/phase4_5_mtl.txt
+# Order: one seed of hard and soft sharing first, so the main comparison exists early;
+# uncertainty weighting (an optional extra row) comes last.
+# Rough time estimate per run on a Colab T4 (fp32), from the 12-13 min baselines: hard ~15 min, cross-stitch ~40 min.
+
+# phase 4, hard sharing, plain sum of the three losses (gradient conflict is logged automatically)
+python src/train.py --name mtl_hard_seed0 --model mtl_hard --tasks seg depth normal --seed 0
+# phase 5, soft sharing: three ResNet18s with cross-stitch units (learned mixing weights are logged)
+python src/train.py --name mtl_soft_seed0 --model mtl_soft --tasks seg depth normal --seed 0
+python src/train.py --name mtl_hard_seed1 --model mtl_hard --tasks seg depth normal --seed 1
+python src/train.py --name mtl_soft_seed1 --model mtl_soft --tasks seg depth normal --seed 1
+python src/train.py --name mtl_hard_seed2 --model mtl_hard --tasks seg depth normal --seed 2
+python src/train.py --name mtl_soft_seed2 --model mtl_soft --tasks seg depth normal --seed 2
+
+# phase 4 extra: hard sharing with uncertainty weighting (Kendall et al. 2018)
+python src/train.py --name mtl_hard_uw_seed0 --model mtl_hard --tasks seg depth normal --weighting uncertainty --seed 0
+python src/train.py --name mtl_hard_uw_seed1 --model mtl_hard --tasks seg depth normal --weighting uncertainty --seed 1
+python src/train.py --name mtl_hard_uw_seed2 --model mtl_hard --tasks seg depth normal --weighting uncertainty --seed 2
