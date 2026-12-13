@@ -1,0 +1,47 @@
+# Phase 7, step 1: cross-task distillation, both directions (seg<-depth and depth<-seg).
+# Student = ResNet18 with the head of its main task A (+ an auxiliary head for B in V3/V4).
+#   V1 = real labels of A only (student version of the phase 3 baseline)
+#   V2 = real labels of A + KD from the teacher of A
+#   V3 = real labels of A + KD from the teacher of B   <- the core of the project
+#   V4 = real labels of A + real labels of B (normal MTL, reference)
+# kd_alpha (and kd_T for seg teachers) are picked on VAL with seed 0 only, then fixed
+# (src/analysis/select_kd.py writes jobs/phase7_seeds.txt). V1 and V4 have nothing to tune,
+# so they get their 3 seeds directly.
+# Run: bash scripts/queue.sh jobs/phase7_sweep.txt 4    (about 4 min per run on the L40S)
+
+# V1 and V4, 3 seeds each
+python src/train.py --name distill_seg_V1_seed0 --model student --tasks seg --seed 0
+python src/train.py --name distill_seg_V1_seed1 --model student --tasks seg --seed 1
+python src/train.py --name distill_seg_V1_seed2 --model student --tasks seg --seed 2
+python src/train.py --name distill_depth_V1_seed0 --model student --tasks depth --seed 0
+python src/train.py --name distill_depth_V1_seed1 --model student --tasks depth --seed 1
+python src/train.py --name distill_depth_V1_seed2 --model student --tasks depth --seed 2
+python src/train.py --name distill_seg_from_depth_V4_seed0 --model student --tasks seg depth --label_tasks seg depth --seed 0
+python src/train.py --name distill_seg_from_depth_V4_seed1 --model student --tasks seg depth --label_tasks seg depth --seed 1
+python src/train.py --name distill_seg_from_depth_V4_seed2 --model student --tasks seg depth --label_tasks seg depth --seed 2
+python src/train.py --name distill_depth_from_seg_V4_seed0 --model student --tasks depth seg --label_tasks depth seg --seed 0
+python src/train.py --name distill_depth_from_seg_V4_seed1 --model student --tasks depth seg --label_tasks depth seg --seed 1
+python src/train.py --name distill_depth_from_seg_V4_seed2 --model student --tasks depth seg --label_tasks depth seg --seed 2
+
+# V3 seg <- depth teacher (depth KD is an L1, no temperature)
+python src/train.py --name distill_seg_from_depth_V3_a0.1_seed0 --model student --tasks seg depth --label_tasks seg --teacher_tasks depth --kd_alpha 0.1 --seed 0
+python src/train.py --name distill_seg_from_depth_V3_a0.5_seed0 --model student --tasks seg depth --label_tasks seg --teacher_tasks depth --kd_alpha 0.5 --seed 0
+python src/train.py --name distill_seg_from_depth_V3_a1.0_seed0 --model student --tasks seg depth --label_tasks seg --teacher_tasks depth --kd_alpha 1.0 --seed 0
+# V3 depth <- seg teacher
+python src/train.py --name distill_depth_from_seg_V3_a0.1_T2_seed0 --model student --tasks depth seg --label_tasks depth --teacher_tasks seg --kd_alpha 0.1 --kd_T 2 --seed 0
+python src/train.py --name distill_depth_from_seg_V3_a0.5_T2_seed0 --model student --tasks depth seg --label_tasks depth --teacher_tasks seg --kd_alpha 0.5 --kd_T 2 --seed 0
+python src/train.py --name distill_depth_from_seg_V3_a1.0_T2_seed0 --model student --tasks depth seg --label_tasks depth --teacher_tasks seg --kd_alpha 1.0 --kd_T 2 --seed 0
+python src/train.py --name distill_depth_from_seg_V3_a0.1_T4_seed0 --model student --tasks depth seg --label_tasks depth --teacher_tasks seg --kd_alpha 0.1 --kd_T 4 --seed 0
+python src/train.py --name distill_depth_from_seg_V3_a0.5_T4_seed0 --model student --tasks depth seg --label_tasks depth --teacher_tasks seg --kd_alpha 0.5 --kd_T 4 --seed 0
+python src/train.py --name distill_depth_from_seg_V3_a1.0_T4_seed0 --model student --tasks depth seg --label_tasks depth --teacher_tasks seg --kd_alpha 1.0 --kd_T 4 --seed 0
+# V2 seg <- seg teacher
+python src/train.py --name distill_seg_from_seg_V2_a0.1_T2_seed0 --model student --tasks seg --teacher_tasks seg --kd_alpha 0.1 --kd_T 2 --seed 0
+python src/train.py --name distill_seg_from_seg_V2_a0.5_T2_seed0 --model student --tasks seg --teacher_tasks seg --kd_alpha 0.5 --kd_T 2 --seed 0
+python src/train.py --name distill_seg_from_seg_V2_a1.0_T2_seed0 --model student --tasks seg --teacher_tasks seg --kd_alpha 1.0 --kd_T 2 --seed 0
+python src/train.py --name distill_seg_from_seg_V2_a0.1_T4_seed0 --model student --tasks seg --teacher_tasks seg --kd_alpha 0.1 --kd_T 4 --seed 0
+python src/train.py --name distill_seg_from_seg_V2_a0.5_T4_seed0 --model student --tasks seg --teacher_tasks seg --kd_alpha 0.5 --kd_T 4 --seed 0
+python src/train.py --name distill_seg_from_seg_V2_a1.0_T4_seed0 --model student --tasks seg --teacher_tasks seg --kd_alpha 1.0 --kd_T 4 --seed 0
+# V2 depth <- depth teacher
+python src/train.py --name distill_depth_from_depth_V2_a0.1_seed0 --model student --tasks depth --teacher_tasks depth --kd_alpha 0.1 --seed 0
+python src/train.py --name distill_depth_from_depth_V2_a0.5_seed0 --model student --tasks depth --teacher_tasks depth --kd_alpha 0.5 --seed 0
+python src/train.py --name distill_depth_from_depth_V2_a1.0_seed0 --model student --tasks depth --teacher_tasks depth --kd_alpha 1.0 --seed 0

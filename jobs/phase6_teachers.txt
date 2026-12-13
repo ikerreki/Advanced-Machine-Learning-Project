@@ -1,0 +1,20 @@
+# Phase 6: DINOv2 teachers. Run the three blocks IN ORDER (each block needs the previous one).
+# On the GPU VM:  bash scripts/queue.sh jobs/phase6_teachers.txt 1
+# (P=1 keeps the order. Head training is light; feature caching needs about 7.4 GB in cache/dino/.)
+
+# 1. frozen DINOv2 features, once (train, flipped train, test)
+python src/cache_dino.py features
+
+# 2. one head per task, 3 seeds (minutes each, features are cached)
+python src/train_teacher.py --task seg --seed 0
+python src/train_teacher.py --task depth --seed 0
+python src/train_teacher.py --task normal --seed 0
+python src/train_teacher.py --task seg --seed 1
+python src/train_teacher.py --task depth --seed 1
+python src/train_teacher.py --task normal --seed 1
+python src/train_teacher.py --task seg --seed 2
+python src/train_teacher.py --task depth --seed 2
+python src/train_teacher.py --task normal --seed 2
+
+# 3. teacher outputs for distillation (phase 7), from the seed-0 heads
+python src/cache_dino.py predict --seed 0

@@ -1,0 +1,8 @@
+# Training protocol for the DINOv2 teacher heads (phase 6). Only the heads are trained, on
+# cached frozen features, so it is cheap; the best epoch is chosen on val.
+epochs: 40
+batch_size: 16
+lr: 1.0e-3            # same as lr_head in protocol.yaml
+weight_decay: 1.0e-4
+warmup_epochs: 2
+num_workers: 4

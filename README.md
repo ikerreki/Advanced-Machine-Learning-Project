@@ -17,7 +17,10 @@ teacher of a different task B guides it, without ever seeing B's labels.
 | 1 Data | done, see `docs/phase1_data.md` |
 | 2 Metrics and losses | done, see `docs/phase2_metrics.md` |
 | 3 Single-task baselines | done (9 runs, 3 seeds), see `docs/phase3_baselines.md` and `docs/results_phase3.md`. First run on Colab (T4) while the course VM was down, then re-run on the VM (L40S) with the same results. From then on everything runs on the VM; `results/` has the VM runs, `results/colab_t4/` the Colab ones. See `docs/phase3_vm_rerun.md` |
-| 4-7 Multi-task, DINOv2 teachers, cross-task distillation | run on the VM (12-13 Dec); code and results in the `multitask-review` branch, to be merged here |
+| 4 Hard sharing | done on the VM: 3 tasks x 3 seeds + every task pair (`jobs/phase4_mtl_hard.txt`) |
+| 5 Soft sharing | done on the VM: cross-stitch (`jobs/phase5_cross_stitch.txt`) and L2 penalty between encoders, lambda = 0.001 chosen on val (`jobs/phase5_mtl_soft_lambda.txt`, `src/analysis/select_lambda.py`, `jobs/phase5_mtl_soft_seeds.txt`) |
+| 6 DINOv2 teachers | done on the VM: frozen ViT-B/14 + one head per task, 3 seeds (`jobs/phase6_teachers.txt`) |
+| 7 Cross-task distillation | done on the VM: V1-V4 both directions, alpha/T chosen on val with seed 0 (`jobs/phase7_sweep.txt`), then 3 seeds (`jobs/phase7_seeds.txt`) |
 | 8 Analysis and report | in progress |
 
 ## Quick start

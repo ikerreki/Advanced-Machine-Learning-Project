@@ -40,4 +40,4 @@ python scripts/prepare_data.py
 bash scripts/queue.sh jobs/phase3_single_task.txt 3
 ```
 The VM only has Python 3.6, so we installed a newer Python with `uv` in our home folder
-(no root needed). Phases 4-7 were then run on the VM too (code and results in the `multitask-review` branch for now).
+(no root needed). Phases 4-7 were then run on the VM too.

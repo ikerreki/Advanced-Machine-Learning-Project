@@ -1,0 +1,14 @@
+# Phase 7, step 2: seeds 1 and 2 with the kd_alpha / kd_T chosen on VAL with seed 0
+# (best val main metric in jobs/phase7_sweep.txt). Seed 0 of each group is the sweep run itself.
+#   V3 seg<-depth  : alpha 1.0
+#   V3 depth<-seg  : alpha 0.1, T 4
+#   V2 seg<-seg    : alpha 0.1, T 2
+#   V2 depth<-depth: alpha 1.0
+python src/train.py --name distill_seg_from_depth_V3_a1.0_seed1 --model student --tasks seg depth --label_tasks seg --teacher_tasks depth --kd_alpha 1.0 --seed 1
+python src/train.py --name distill_seg_from_depth_V3_a1.0_seed2 --model student --tasks seg depth --label_tasks seg --teacher_tasks depth --kd_alpha 1.0 --seed 2
+python src/train.py --name distill_depth_from_seg_V3_a0.1_T4_seed1 --model student --tasks depth seg --label_tasks depth --teacher_tasks seg --kd_alpha 0.1 --kd_T 4 --seed 1
+python src/train.py --name distill_depth_from_seg_V3_a0.1_T4_seed2 --model student --tasks depth seg --label_tasks depth --teacher_tasks seg --kd_alpha 0.1 --kd_T 4 --seed 2
+python src/train.py --name distill_seg_from_seg_V2_a0.1_T2_seed1 --model student --tasks seg --teacher_tasks seg --kd_alpha 0.1 --kd_T 2 --seed 1
+python src/train.py --name distill_seg_from_seg_V2_a0.1_T2_seed2 --model student --tasks seg --teacher_tasks seg --kd_alpha 0.1 --kd_T 2 --seed 2
+python src/train.py --name distill_depth_from_depth_V2_a1.0_seed1 --model student --tasks depth --teacher_tasks depth --kd_alpha 1.0 --seed 1
+python src/train.py --name distill_depth_from_depth_V2_a1.0_seed2 --model student --tasks depth --teacher_tasks depth --kd_alpha 1.0 --seed 2

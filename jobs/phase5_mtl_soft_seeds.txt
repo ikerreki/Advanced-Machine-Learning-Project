@@ -1,0 +1,6 @@
+# Phase 5, step 2: seeds 1 and 2 with the lambda chosen on val (0.001).
+# Written by src/analysis/select_lambda.py; seed 0 is the sweep run with the same lambda.
+# Run: bash scripts/queue.sh jobs/phase5_mtl_soft_seeds.txt 1
+
+python src/train.py --name mtl_soft_l2_lam0.001_seed1 --model mtl_soft_l2 --tasks seg depth normal --seed 1 --soft_lambda 0.001
+python src/train.py --name mtl_soft_l2_lam0.001_seed2 --model mtl_soft_l2 --tasks seg depth normal --seed 2 --soft_lambda 0.001

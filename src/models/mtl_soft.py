@@ -1,9 +1,34 @@
-"""Soft parameter sharing with cross-stitch units (Misra et al., 2016), phase 5."""
+"""Soft parameter sharing (phase 5): two variants, both with one ResNet18 + FPN head per task."""
 import torch
 import torch.nn as nn
 
 from .encoder import ResNet18Encoder
 from .heads import FPNHead
+
+
+class SoftSharingNet(nn.Module):
+    """One encoder and one head per task, tied together only by sharing_penalty()."""
+
+    def __init__(self, tasks=("seg", "depth", "normal"), pretrained=True):
+        super().__init__()
+        self.tasks = tuple(tasks)
+        self.encoders = nn.ModuleDict({t: ResNet18Encoder(pretrained) for t in self.tasks})
+        ch = next(iter(self.encoders.values())).channels
+        self.heads = nn.ModuleDict({t: FPNHead(t, ch) for t in self.tasks})
+
+    def forward(self, x):
+        # x (B, 3, H, W) -> {task: output at (H, W)}; each task only uses its own encoder
+        return {t: self.heads[t](self.encoders[t](x), x.shape[-2:]) for t in self.tasks}
+
+    def sharing_penalty(self):
+        """sum over task pairs of ||theta_i - theta_j||^2 over the encoder weights."""
+        encs = list(self.encoders.values())
+        penalty = torch.zeros((), device=next(self.parameters()).device)
+        for i in range(len(encs)):
+            for j in range(i + 1, len(encs)):
+                for a, b in zip(encs[i].parameters(), encs[j].parameters()):
+                    penalty = penalty + (a - b).pow(2).sum()
+        return penalty
 
 
 class CrossStitch(nn.Module):

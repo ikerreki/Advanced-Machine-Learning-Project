@@ -1,0 +1,23 @@
+# Phase 4: multi-task with HARD parameter sharing (one ResNet18 encoder, one FPN head per task).
+# Naive loss: L = L_seg + L_depth + L_normal (plain sum, no weights). Same protocol as phase 3.
+# The best epoch is chosen on val by delta_m against the single-task val numbers of the same seed
+# (results/single_<task>_seed<k>.json must exist, i.e. phase 3 is done).
+# Gradient conflict (cosine between task gradients on the shared encoder) is logged every 50 steps.
+# Run: bash scripts/queue.sh jobs/phase4_mtl_hard.txt 1    (or notebooks/multitask_colab.ipynb)
+# About 15-20 min per run on a T4.
+
+python src/train.py --name mtl_hard_seed0 --model mtl_hard --tasks seg depth normal --seed 0 --grad_log_every 50
+python src/train.py --name mtl_hard_seed1 --model mtl_hard --tasks seg depth normal --seed 1 --grad_log_every 50
+python src/train.py --name mtl_hard_seed2 --model mtl_hard --tasks seg depth normal --seed 2 --grad_log_every 50
+
+# E6 (optional, after the lines above): every PAIR of tasks with hard sharing, to see which task
+# helps or hurts which. Compared with the single-task baselines of the same two tasks.
+python src/train.py --name mtl_hard_seg_depth_seed0 --model mtl_hard --tasks seg depth --seed 0 --grad_log_every 50
+python src/train.py --name mtl_hard_seg_normal_seed0 --model mtl_hard --tasks seg normal --seed 0 --grad_log_every 50
+python src/train.py --name mtl_hard_depth_normal_seed0 --model mtl_hard --tasks depth normal --seed 0 --grad_log_every 50
+python src/train.py --name mtl_hard_seg_depth_seed1 --model mtl_hard --tasks seg depth --seed 1 --grad_log_every 50
+python src/train.py --name mtl_hard_seg_normal_seed1 --model mtl_hard --tasks seg normal --seed 1 --grad_log_every 50
+python src/train.py --name mtl_hard_depth_normal_seed1 --model mtl_hard --tasks depth normal --seed 1 --grad_log_every 50
+python src/train.py --name mtl_hard_seg_depth_seed2 --model mtl_hard --tasks seg depth --seed 2 --grad_log_every 50
+python src/train.py --name mtl_hard_seg_normal_seed2 --model mtl_hard --tasks seg normal --seed 2 --grad_log_every 50
+python src/train.py --name mtl_hard_depth_normal_seed2 --model mtl_hard --tasks depth normal --seed 2 --grad_log_every 50
