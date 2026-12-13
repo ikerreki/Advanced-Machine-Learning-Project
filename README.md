@@ -16,9 +16,9 @@ teacher of a different task B guides it, without ever seeing B's labels.
 | 0 Environment | local CPU env done; GPU smoke test done on Colab (T4), see `docs/phase0_environment.md` |
 | 1 Data | done, see `docs/phase1_data.md` |
 | 2 Metrics and losses | done, see `docs/phase2_metrics.md` |
-| 3 Single-task baselines | done (9 runs, 3 seeds), see `docs/phase3_baselines.md` and `docs/results_phase3.md`. Run on Colab with a T4 (`notebooks/phase3_colab.ipynb`) because the course VM was not reachable yet. Re-run on the VM (L40S) on 12 Dec with the same results, see `docs/phase3_vm_rerun.md` |
-| 4-5 Multi-task (hard and cross-stitch) | code done; runs finished on the VM on 12 Dec, results still to be checked and added |
-| 6-8 | code partly written; not run |
+| 3 Single-task baselines | done (9 runs, 3 seeds), see `docs/phase3_baselines.md` and `docs/results_phase3.md`. First run on Colab (T4) while the course VM was down, then re-run on the VM (L40S) with the same results. From then on everything runs on the VM; `results/` has the VM runs, `results/colab_t4/` the Colab ones. See `docs/phase3_vm_rerun.md` |
+| 4-7 Multi-task, DINOv2 teachers, cross-task distillation | run on the VM (12-13 Dec); code and results in the `multitask-review` branch, to be merged here |
+| 8 Analysis and report | in progress |
 
 ## Quick start
 ```bash

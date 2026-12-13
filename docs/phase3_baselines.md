@@ -6,8 +6,13 @@ Trained one network per task (segmentation, depth, normals), each with seeds 0, 
 three). Protocol `configs/protocol.yaml`: AdamW (lr 1e-4 encoder, 1e-3 head, weight decay 1e-4),
 3 warmup epochs then cosine decay, batch 16, 100 epochs, random horizontal flip. The epoch with the
 best val main metric is kept; numbers below are on the 654 test images.
-Run on Google Colab (Tesla T4, fp32, torch 2.14.1) by Joan, from commit `f396168`, with
-`notebooks/phase3_colab.ipynb`; all 9 runs used the protocol unchanged (checked in the result files).
+We first ran it on Google Colab (Tesla T4, fp32, torch 2.14.1) from commit `f396168`, with
+`notebooks/phase3_colab.ipynb`, because the course VM wasn't reachable. Once we got into the VM
+(VM_IA_03, L40S) we ran the same 9 jobs again and got the same numbers, so from then on everything
+runs on the VM and **the VM runs are the reference** (`results/single_*.json`, also what phases 4-7
+compare against). The Colab files are kept in `results/colab_t4/`; the comparison is in
+`docs/phase3_vm_rerun.md`. The analysis below was written with the Colab numbers; they differ from the
+VM ones by less than one std.
 
 ## Why this way
 These models are the reference for everything else (Δ of multi-task models, V1 of distillation), so they

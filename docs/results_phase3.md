@@ -4,29 +4,29 @@
 
 | | seg / mIoU (%) | seg / pixel acc (%) |
 |---|---|---|
-| single-task ResNet18 (3 seeds) | 46.72 ± 0.52 | 70.19 ± 0.25 |
+| single-task ResNet18 (3 seeds) | 46.72 ± 0.30 | 70.14 ± 0.14 |
 | trivial (constant) | 1.97 | 25.64 |
 
 ## depth (test)
 
 | | depth / abs err (m) | depth / abs rel | depth / RMSE (m) | depth / δ<1.25 (%) |
 |---|---|---|---|---|
-| single-task ResNet18 (3 seeds) | 0.48 ± 0.00 | 0.20 ± 0.00 | 0.69 ± 0.00 | 69.14 ± 0.19 |
+| single-task ResNet18 (3 seeds) | 0.48 ± 0.00 | 0.20 ± 0.00 | 0.69 ± 0.01 | 68.93 ± 0.32 |
 | trivial (constant) | 0.94 | 0.44 | 1.24 | 38.56 |
 
 ## normals (test)
 
 | | normal / mean angle (°) | normal / median angle (°) | normal / <11.25° (%) | normal / <22.5° (%) | normal / <30° (%) |
 |---|---|---|---|---|---|
-| single-task ResNet18 (3 seeds) | 26.35 ± 0.05 | 20.80 ± 0.18 | 26.77 ± 0.43 | 53.44 ± 0.35 | 66.36 ± 0.21 |
+| single-task ResNet18 (3 seeds) | 26.36 ± 0.06 | 20.83 ± 0.17 | 26.80 ± 0.42 | 53.38 ± 0.32 | 66.29 ± 0.20 |
 | trivial (constant) | 49.66 | 50.37 | 1.36 | 8.32 | 17.00 |
 
 ## Size and cost
 
 | | params (M) | trainable (M) | latency bs1 (ms) | train time (min) | seeds |
 |---|---|---|---|---|---|
-| single_depth | 11.45 | 11.45 | 5.03 | 12.27 | 3.0 |
-| single_normal | 11.45 | 11.45 | 4.32 | 13.3 | 3.0 |
-| single_seg | 11.45 | 11.45 | 4.14 | 12.58 | 3.0 |
+| single_depth | 11.45 | 11.45 | 2.64 | 2.45 | 3.0 |
+| single_normal | 11.45 | 11.45 | 1.48 | 2.72 | 3.0 |
+| single_seg | 11.45 | 11.45 | 1.41 | 2.81 | 3.0 |
 
 Percent metrics are shown x100. Mean ± std over seeds.

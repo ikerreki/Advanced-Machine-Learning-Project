@@ -1,4 +1,4 @@
-# Phase 3 again, now on the course VM
+# Phase 3: from Colab to the course VM
 
 When we ran phase 3 the VM wasn't reachable, so the official numbers came from Colab (T4).
 On 12 Dec we finally got in (VM_IA_03, NVIDIA L40S 48 GB) and the first thing we did was
@@ -9,7 +9,8 @@ batch 16, seeds 0-2). Only differences: the GPU, and that on the L40S `train.py`
 autocast by itself (the T4 has no bf16, so Colab trained in fp32). We left it like that on
 purpose, it's what the protocol does on any modern GPU.
 
-Result files are in `results/vm_l40s/`. The Colab ones stay in `results/` as the reference.
+Since the results match, we switched to the VM for good: the VM files are now `results/single_*.json`
+(the reference for every later phase) and the Colab ones moved to `results/colab_t4/`.
 
 ## Test set, mean ± std over 3 seeds
 
@@ -39,4 +40,4 @@ python scripts/prepare_data.py
 bash scripts/queue.sh jobs/phase3_single_task.txt 3
 ```
 The VM only has Python 3.6, so we installed a newer Python with `uv` in our home folder
-(no root needed). Multi-task runs (phases 4-5) are going now on the VM, results will come in a later commit.
+(no root needed). Phases 4-7 were then run on the VM too (code and results in the `multitask-review` branch for now).
