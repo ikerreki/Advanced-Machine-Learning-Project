@@ -1,15 +1,4 @@
-"""Phase 1: verify the normals convention and the horizontal-flip rule on real images.
-
-Idea: normals can be recomputed from the depth map alone (back-project pixels to 3D
-with a pinhole camera, take the cross product of neighbouring point differences).
-1. Compare these depth-derived normals with the dataset normals to find which
-   channel is horizontal / vertical / depth and with which sign (the convention).
-2. Flip the depth map, recompute normals geometrically, and compare them with
-   (a) our rule hflip_normal(gt): mirror + negate channel NORMAL_X_CHANNEL,
-   (b) the naive rule: mirror only.
-   The right rule must agree with geometry about as well as the unflipped data does.
-Writes docs/phase1_flip_check.json and docs/figures/phase1_flip_check.png.
-"""
+"""Phase 1: verify the normals convention and the horizontal-flip rule on real images."""
 import json
 import sys
 from pathlib import Path

@@ -1,12 +1,4 @@
-"""Soft parameter sharing with cross-stitch units (Misra et al., 2016), phase 5.
-
-Each task has its own ResNet18 and FPN head. After each of the 4 ResNet stages, a
-cross-stitch unit replaces every task's feature map by a learned mix of all tasks'
-maps: x_i' = sum_j alpha_ij * x_j (one 3x3 scalar matrix per stage).
-alpha starts near the identity (0.9 diagonal, 0.05 elsewhere) so the networks
-start almost independent and learn how much to borrow from each other.
-Parameters: about 3x one ResNet18.
-"""
+"""Soft parameter sharing with cross-stitch units (Misra et al., 2016), phase 5."""
 import torch
 import torch.nn as nn
 

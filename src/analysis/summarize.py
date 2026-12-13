@@ -1,10 +1,6 @@
 """Phase 3 summary after training: tables (mean and std over seeds) and training curves.
 
   python src/analysis/summarize.py
-
-Writes docs/results_phase3.md (for reading), docs/tables/phase3_single.tex (for the report)
-and docs/figures/phase3_curves_<task>.png. Test metrics; the epoch was chosen on val.
-Uses the same helpers as the notebook (src/analysis/results.py and plots.py).
 """
 import sys
 from pathlib import Path

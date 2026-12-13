@@ -1,16 +1,4 @@
-"""Loading run results (results/*.json) and turning them into tables.
-
-Shared by the notebook (notebooks/project_overview.ipynb), src/analysis/summarize.py and
-the plots, so every table and figure is computed the same way.
-
-Run names follow one convention, which this module relies on:
-  single_<task>_seed<k>                      phase 3 baselines
-  mtl_hard_seed<k>, mtl_hard_uw_seed<k>      phase 4 (naive sum, uncertainty weighting)
-  mtl_soft_seed<k>                           phase 5 cross-stitch
-  teacher_<task>_seed<k>                     phase 6 DINOv2 teachers
-  distill_<A>_from_<B>_<V>_seed<k>           phase 7 (V in v1..v4)
-A "group" is a run name without the _seed<k> suffix; tables show mean and std over its seeds.
-"""
+"""Loading run results (results/*.json) and turning them into tables."""
 import json
 import re
 from collections import defaultdict
@@ -33,7 +21,6 @@ PRETTY = {"miou": "mIoU (%)", "pixel_acc": "pixel acc (%)", "abs_err": "abs err 
           "within_30": "<30° (%)"}
 
 
-# ---------------------------------------------------------------- loading
 
 def group_name(run_name: str) -> str:
     return re.sub(r"_seed\d+$", "", run_name)
@@ -55,9 +42,7 @@ def load_trivial(results_dir=RESULTS_DIR):
 
 
 def single_task_composite(groups: dict) -> list:
-    """The three single-task baselines seen as one 'model' that solves all tasks:
-    one pseudo-run per seed whose task metrics come from the matching single-task run.
-    Parameters add up (three separate networks). Needs single_<task> groups."""
+    """The three single-task baselines seen as one 'model' that solves all tasks:"""
     by_task = {t: {r["seed"]: r for r in groups.get(f"single_{t}", [])} for t in TASKS}
     seeds = sorted(set.intersection(*[set(v) for v in by_task.values()])) if all(by_task.values()) else []
     out = []
@@ -75,7 +60,6 @@ def single_task_composite(groups: dict) -> list:
     return out
 
 
-# ---------------------------------------------------------------- numbers
 
 def values(runs, task, metric, split="test", scale=True):
     """Array of one metric over the runs of a group (x100 for percent metrics if scale)."""
@@ -121,8 +105,7 @@ def efficiency_table(rows: dict) -> pd.DataFrame:
 
 
 def delta_vs_reference(runs, reference_runs, tasks=None, split="test"):
-    """Per-seed delta_m (in %, positive = better) of runs against the mean of reference_runs,
-    using each task's main metric. Returns {'delta_<task>': array, 'delta_m': array}."""
+    """Per-seed delta_m (in %, positive = better) of runs against the mean of reference_runs,"""
     tasks = tasks or [t for t in TASKS if t in runs[0]["metrics"][split] and t in reference_runs[0]["metrics"][split]]
     ref = {t: np.mean([r["metrics"][split][t][MAIN_METRIC[t]] for r in reference_runs]) for t in tasks}
     per_task = {t: np.array([relative_change(r["metrics"][split][t][MAIN_METRIC[t]], ref[t], MAIN_METRIC[t])
@@ -142,8 +125,7 @@ def delta_table(rows: dict, reference_runs, split="test") -> pd.DataFrame:
 
 
 def significant(a, b) -> bool:
-    """Rough check used in the text: is the gap between two groups' means larger than the
-    sum of their seed standard deviations? (With 3 seeds a formal test has little power.)"""
+    """Rough check used in the text: is the gap between two groups' means larger than the"""
     (ma, sa), (mb, sb) = mean_std(a), mean_std(b)
     return abs(ma - mb) > (np.nan_to_num(sa) + np.nan_to_num(sb))
 

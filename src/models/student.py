@@ -1,9 +1,4 @@
-"""Distillation student (phase 7): ResNet18 + main head for task A + auxiliary head for task B.
-
-The auxiliary head only exists to receive a training signal (teacher outputs of B in
-variant V3, real labels of B in V4). At test time only task A is evaluated.
-For V1 and V2 the student has no auxiliary head (same network as the baseline).
-"""
+"""Distillation student (phase 7): ResNet18 + main head for task A + auxiliary head for task B."""
 from .mtl_hard import MultiTaskNet
 
 

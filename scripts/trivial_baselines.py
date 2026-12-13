@@ -1,11 +1,4 @@
-"""Phase 3 sanity references: what you get without learning anything.
-
-- Segmentation: predict the most frequent training class everywhere.
-- Depth: predict the mean training depth everywhere.
-- Normals: predict the mean training normal (re-normalised) everywhere.
-Constants are estimated on our train split only, then scored on val and test with the
-same metric code as the real models. Writes results/trivial_baselines.json.
-"""
+"""Phase 3 sanity references: what you get without learning anything."""
 import json
 import sys
 from pathlib import Path

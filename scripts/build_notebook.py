@@ -1,13 +1,7 @@
 """Builds notebooks/project_overview.ipynb from the cells below (and optionally runs it).
 
-Why generate the notebook: the cells live here as plain text, so changes are easy to review
-in git, and the notebook can always be rebuilt cleanly.
-
   python scripts/build_notebook.py            # write the notebook
   python scripts/build_notebook.py --execute  # write it and run all cells (outputs saved in the file)
-
-The notebook only reads saved results (results/*.json, data/nyuv2, optional checkpoints), so it
-runs on a laptop without a GPU in about a minute. Sections whose results do not exist yet say so.
 """
 import argparse
 from pathlib import Path

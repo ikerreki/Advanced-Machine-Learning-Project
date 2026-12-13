@@ -1,10 +1,4 @@
-"""Masked training losses: one per task, plus the distillation losses for phase 7.
-
-All losses average over valid pixels only. If a batch has no valid pixel for a
-task, the loss is 0 (with a gradient path) instead of NaN, so training never crashes.
-
-Shapes: logits (B, C, H, W), depth (B, 1, H, W), normals (B, 3, H, W), masks bool (B, H, W).
-"""
+"""Masked training losses: one per task, plus the distillation losses for phase 7."""
 import torch
 import torch.nn.functional as F
 
@@ -39,11 +33,10 @@ def normal_loss(pred, target, valid):
 TASK_LOSS = {"seg": seg_loss, "depth": depth_loss, "normal": normal_loss}
 
 
-# ---- distillation (phase 7): the target is a teacher output, not a label ----
+# distillation losses (phase 7): the target is the teacher output
 
 def kd_seg_loss(student_logits, teacher_logits, valid, T: float = 2.0):
-    """KL(teacher || student) between temperature-softened class distributions,
-    times T^2 (keeps gradient size comparable across T), averaged over valid pixels."""
+    """KL(teacher || student) between temperature-softened class distributions,"""
     log_p_s = F.log_softmax(student_logits / T, dim=1)
     log_p_t = F.log_softmax(teacher_logits.float() / T, dim=1)
     kl = (log_p_t.exp() * (log_p_t - log_p_s)).sum(1)  # (B, H, W)

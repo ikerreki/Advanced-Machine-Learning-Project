@@ -1,7 +1,4 @@
-"""Load a trained run from its result file and checkpoint, and predict on chosen images.
-
-Used for qualitative figures (notebook, report). Works on CPU; a handful of images takes seconds.
-"""
+"""Load a trained run from its result file and checkpoint, and predict on chosen images."""
 import json
 from pathlib import Path
 
@@ -19,8 +16,7 @@ def checkpoint_path(run_name):
 
 
 def load_model(run_name, device="cpu"):
-    """Rebuilds the network from results/<run_name>.json and loads checkpoints/<run_name>/best.pt.
-    Returns None if either file is missing (e.g. the run was trained on another machine)."""
+    """Rebuilds the network from results/<run_name>.json and loads checkpoints/<run_name>/best.pt."""
     res, ckpt = ROOT / "results" / f"{run_name}.json", checkpoint_path(run_name)
     if not (res.exists() and ckpt.exists()):
         return None
@@ -32,8 +28,7 @@ def load_model(run_name, device="cpu"):
 
 @torch.no_grad()
 def predict(models: dict, indices, split="test", device="cpu"):
-    """models: {label: model}. Returns one dict per image with the photo, ground truth
-    ('<task>_gt') and every model output ('<label>_<task>'), as numpy arrays."""
+    """models: {label: model}. Returns one dict per image with the photo, ground truth"""
     ds = NYUv2(split)
     out = []
     for i in indices:
