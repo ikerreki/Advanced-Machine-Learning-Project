@@ -114,3 +114,15 @@ def test_splits_disjoint_and_saved(tmp_path):
     assert not set(s["train"]) & set(s["val"])
     assert len(s["train"]) + len(s["val"]) == 795 and len(s["val"]) == 80
     assert D.make_splits(path=tmp_path / "again.json") == s  # same seed -> same split
+
+
+def test_label_frac_and_teacher_shuffle(tmp_path):
+    arrays = D.make_synthetic_arrays(n=20, h=16, w=24)
+    arrays["teacher_depth"] = np.arange(20, dtype=np.float32)[:, None, None, None] * np.ones((20, 1, 4, 6), np.float32)
+    splits = D.make_splits(n_train_total=20, n_test=4, path=tmp_path / "s.json")
+    ds = D.NYUv2("train", tasks=("seg",), splits=splits, arrays=arrays, extra={"teacher_depth": arrays["teacher_depth"]},
+                 label_frac=0.25, shuffle_extra=True)
+    has_label = [bool(ds[i]["seg_valid"].any()) for i in range(len(ds))]
+    assert sum(has_label) == round(0.25 * len(ds))
+    moved = [int(ds[i]["teacher_depth"][0, 0, 0]) != ds[i]["index"] for i in range(len(ds))]
+    assert sum(moved) > len(ds) // 2

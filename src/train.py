@@ -46,6 +46,8 @@ def parse_args(argv=None):
     ap.add_argument("--eval_tasks", nargs="*", default=None)
     ap.add_argument("--kd_alpha", type=float, default=1.0)
     ap.add_argument("--kd_T", type=float, default=2.0)
+    ap.add_argument("--label_frac", type=float, default=1.0, help="fraction of train images that keep their labels")
+    ap.add_argument("--teacher_shuffle", action="store_true", help="control: teacher output of a different image")
     # we report "sum"; "uncertainty" (Kendall 2018) is just an extra
     ap.add_argument("--weighting", default="sum", choices=["sum", "uncertainty"])
     ap.add_argument("--seed", type=int, default=0)
@@ -99,7 +101,8 @@ def teacher_arrays(teacher_tasks, source):
 def make_loaders(args, cfg):
     splits = load_splits()
     train_ds = NYUv2("train", augment=True, tasks=args.label_tasks, splits=splits,
-                     extra=teacher_arrays(args.teacher_tasks, "train"), color_jitter=cfg["color_jitter"])
+                     extra=teacher_arrays(args.teacher_tasks, "train"), color_jitter=cfg["color_jitter"],
+                     label_frac=args.label_frac, shuffle_extra=args.teacher_shuffle)
     kw = dict(num_workers=cfg["num_workers"], pin_memory=args.device.startswith("cuda"),
               persistent_workers=cfg["num_workers"] > 0)
     train = DataLoader(train_ds, batch_size=cfg["batch_size"], shuffle=True, drop_last=True, **kw)

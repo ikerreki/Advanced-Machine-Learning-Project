@@ -1,0 +1,33 @@
+# Phase 7 extras, all with the alpha/T already chosen on val in jobs/phase7_sweep.txt
+# 1) control: depth student with the seg teacher output of a DIFFERENT image (is the gain real transfer?)
+python src/train.py --model student --name distill_depth_from_seg_V3shuf_a0.1_T4_seed0 --tasks depth seg --label_tasks depth --teacher_tasks seg --kd_alpha 0.1 --kd_T 4 --teacher_shuffle --seed 0
+python src/train.py --model student --name distill_depth_from_seg_V3shuf_a0.1_T4_seed1 --tasks depth seg --label_tasks depth --teacher_tasks seg --kd_alpha 0.1 --kd_T 4 --teacher_shuffle --seed 1
+python src/train.py --model student --name distill_depth_from_seg_V3shuf_a0.1_T4_seed2 --tasks depth seg --label_tasks depth --teacher_tasks seg --kd_alpha 0.1 --kd_T 4 --teacher_shuffle --seed 2
+# 2) two more seeds for V1 and V3 in both directions
+python src/train.py --model student --name distill_depth_V1_seed3 --tasks depth --seed 3
+python src/train.py --model student --name distill_depth_from_seg_V3_a0.1_T4_seed3 --tasks depth seg --label_tasks depth --teacher_tasks seg --kd_alpha 0.1 --kd_T 4 --seed 3
+python src/train.py --model student --name distill_seg_V1_seed3 --tasks seg --seed 3
+python src/train.py --model student --name distill_seg_from_depth_V3_a1.0_seed3 --tasks seg depth --label_tasks seg --teacher_tasks depth --kd_alpha 1.0 --seed 3
+python src/train.py --model student --name distill_depth_V1_seed4 --tasks depth --seed 4
+python src/train.py --model student --name distill_depth_from_seg_V3_a0.1_T4_seed4 --tasks depth seg --label_tasks depth --teacher_tasks seg --kd_alpha 0.1 --kd_T 4 --seed 4
+python src/train.py --model student --name distill_seg_V1_seed4 --tasks seg --seed 4
+python src/train.py --model student --name distill_seg_from_depth_V3_a1.0_seed4 --tasks seg depth --label_tasks seg --teacher_tasks depth --kd_alpha 1.0 --seed 4
+# 3) only 10% of the train images keep labels of A; teachers still cover every image
+python src/train.py --model student --name lab10_depth_V1_seed0 --tasks depth --label_frac 0.1 --seed 0
+python src/train.py --model student --name lab10_depth_from_depth_V2_a1.0_seed0 --tasks depth --teacher_tasks depth --kd_alpha 1.0 --label_frac 0.1 --seed 0
+python src/train.py --model student --name lab10_depth_from_seg_V3_a0.1_T4_seed0 --tasks depth seg --label_tasks depth --teacher_tasks seg --kd_alpha 0.1 --kd_T 4 --label_frac 0.1 --seed 0
+python src/train.py --model student --name lab10_seg_V1_seed0 --tasks seg --label_frac 0.1 --seed 0
+python src/train.py --model student --name lab10_seg_from_seg_V2_a0.1_T2_seed0 --tasks seg --teacher_tasks seg --kd_alpha 0.1 --kd_T 2 --label_frac 0.1 --seed 0
+python src/train.py --model student --name lab10_seg_from_depth_V3_a1.0_seed0 --tasks seg depth --label_tasks seg --teacher_tasks depth --kd_alpha 1.0 --label_frac 0.1 --seed 0
+python src/train.py --model student --name lab10_depth_V1_seed1 --tasks depth --label_frac 0.1 --seed 1
+python src/train.py --model student --name lab10_depth_from_depth_V2_a1.0_seed1 --tasks depth --teacher_tasks depth --kd_alpha 1.0 --label_frac 0.1 --seed 1
+python src/train.py --model student --name lab10_depth_from_seg_V3_a0.1_T4_seed1 --tasks depth seg --label_tasks depth --teacher_tasks seg --kd_alpha 0.1 --kd_T 4 --label_frac 0.1 --seed 1
+python src/train.py --model student --name lab10_seg_V1_seed1 --tasks seg --label_frac 0.1 --seed 1
+python src/train.py --model student --name lab10_seg_from_seg_V2_a0.1_T2_seed1 --tasks seg --teacher_tasks seg --kd_alpha 0.1 --kd_T 2 --label_frac 0.1 --seed 1
+python src/train.py --model student --name lab10_seg_from_depth_V3_a1.0_seed1 --tasks seg depth --label_tasks seg --teacher_tasks depth --kd_alpha 1.0 --label_frac 0.1 --seed 1
+python src/train.py --model student --name lab10_depth_V1_seed2 --tasks depth --label_frac 0.1 --seed 2
+python src/train.py --model student --name lab10_depth_from_depth_V2_a1.0_seed2 --tasks depth --teacher_tasks depth --kd_alpha 1.0 --label_frac 0.1 --seed 2
+python src/train.py --model student --name lab10_depth_from_seg_V3_a0.1_T4_seed2 --tasks depth seg --label_tasks depth --teacher_tasks seg --kd_alpha 0.1 --kd_T 4 --label_frac 0.1 --seed 2
+python src/train.py --model student --name lab10_seg_V1_seed2 --tasks seg --label_frac 0.1 --seed 2
+python src/train.py --model student --name lab10_seg_from_seg_V2_a0.1_T2_seed2 --tasks seg --teacher_tasks seg --kd_alpha 0.1 --kd_T 2 --label_frac 0.1 --seed 2
+python src/train.py --model student --name lab10_seg_from_depth_V3_a1.0_seed2 --tasks seg depth --label_tasks seg --teacher_tasks depth --kd_alpha 1.0 --label_frac 0.1 --seed 2

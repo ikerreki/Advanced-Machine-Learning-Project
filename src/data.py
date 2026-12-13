@@ -149,7 +149,7 @@ class NYUv2(Dataset):
     """Returns cleaned, aligned tensors for one split ('train', 'val' or 'test')."""
 
     def __init__(self, split, augment=False, tasks=TASKS, data_dir=DATA_DIR, splits=None,
-                 extra=None, color_jitter=0.0, arrays=None):
+                 extra=None, color_jitter=0.0, arrays=None, label_frac=1.0, shuffle_extra=False):
         assert split in ("train", "val", "test")
         self.split, self.augment, self.tasks = split, augment, tuple(tasks)
         self.color_jitter = color_jitter
@@ -159,6 +159,12 @@ class NYUv2(Dataset):
         self.sources = arrays or {k: Path(data_dir) / f"{source}_{k}.npy" for k in ("image", "seg", "depth", "normal")}
         self.sources.update(extra or {})
         self.extra_names = list(extra or {})
+        # phase 7 extras: keep labels only on a fixed random subset (same for every run and seed),
+        # and optionally give each image the teacher output of another image (control run)
+        rng = np.random.default_rng(1234)
+        n_keep = int(round(label_frac * len(self.indices)))
+        self.labelled = set(rng.permutation(self.indices)[:n_keep].tolist())
+        self.extra_index = dict(zip(self.indices.tolist(), rng.permutation(self.indices).tolist())) if shuffle_extra else None
         for k, v in self.sources.items():
             assert not isinstance(v, Path) or v.exists(), f"missing {v}; run python scripts/prepare_data.py"
         self._open = None
@@ -192,8 +198,12 @@ class NYUv2(Dataset):
         if "normal" in self.tasks:
             s["normal"] = self.arrays["normal"][j].astype(np.float32)
             s["normal_valid"] = np.abs(s["normal"]).sum(0) > 0
+        if j not in self.labelled:
+            for t in self.tasks:
+                s[f"{t}_valid"] = np.zeros_like(s[f"{t}_valid"])
+        k = self.extra_index[j] if self.extra_index else j
         for name in self.extra_names:
-            s[name] = np.asarray(self.arrays[name][j]).astype(np.float32)
+            s[name] = np.asarray(self.arrays[name][k]).astype(np.float32)
         return s
 
     def __getitem__(self, i):
