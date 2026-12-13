@@ -1,18 +1,4 @@
-"""Soft parameter sharing (phase 5): two variants, both with one ResNet18 + FPN head per task.
-
-1. SoftSharingNet (main variant, as defined in Lecture 5 "Multi-Task and Meta Learning"):
-   separate networks trained with their own task losses plus an L2 penalty on the
-   difference between their weights,  L = sum_t L_t + lambda * sum_{i<j} ||theta_i - theta_j||^2.
-   All encoders start from the same ImageNet weights, so the penalty starts at 0: the
-   networks begin fully shared and only drift apart when a task gains from it.
-
-2. CrossStitchNet (extra row, Misra et al., 2016; not covered in the lectures):
-   after each of the 4 ResNet stages, a cross-stitch unit replaces every task's feature
-   map by a learned mix of all tasks' maps: x_i' = sum_j alpha_ij * x_j (one 3x3 scalar
-   matrix per stage). alpha starts near the identity (0.9 diagonal, 0.05 elsewhere).
-
-Parameters: about 3x one ResNet18 for both.
-"""
+"""Soft parameter sharing (phase 5): two variants, both with one ResNet18 + FPN head per task."""
 import torch
 import torch.nn as nn
 
@@ -35,8 +21,7 @@ class SoftSharingNet(nn.Module):
         return {t: self.heads[t](self.encoders[t](x), x.shape[-2:]) for t in self.tasks}
 
     def sharing_penalty(self):
-        """sum over task pairs of ||theta_i - theta_j||^2 over the encoder weights.
-        BatchNorm running statistics are buffers, not parameters, so they are not tied."""
+        """sum over task pairs of ||theta_i - theta_j||^2 over the encoder weights."""
         encs = list(self.encoders.values())
         penalty = torch.zeros((), device=next(self.parameters()).device)
         for i in range(len(encs)):

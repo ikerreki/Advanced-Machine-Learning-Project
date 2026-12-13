@@ -1,17 +1,6 @@
 """Phase 6: train one DinoHead per task on the cached, frozen DINOv2 features.
 
   python src/train_teacher.py --task seg --seed 0
-
-Each task gets its own head, trained independently (no interference between tasks by
-construction). Only the head is trained; the 86M backbone parameters never change.
-Same rules as src/train.py: the same masked losses, AdamW with a cosine schedule, the best
-epoch is chosen on val (main metric of the task), the test set is evaluated once at the end,
-and the result file has the same layout (results/teacher_<task>_seed<k>.json), so
-src/analysis/summarize.py can read both.
-
-Augmentation: with probability 0.5 a training sample uses the features of the flipped
-image (cache/dino/train_flip.npy) together with flipped labels (normals: x negated), i.e. a
-real horizontal flip, exactly as for the ResNet models.
 """
 import argparse
 import logging
@@ -39,8 +28,7 @@ IMAGE_SIZE = (288, 384)
 
 
 class FeatureDataset(Dataset):
-    """Cached DINOv2 features + the labels of one task, for 'train', 'val' or 'test'.
-    feats: {'plain': path or array, 'flip': path or array} indexed like the source images."""
+    """Cached DINOv2 features + the labels of one task, for 'train', 'val' or 'test'."""
 
     def __init__(self, split, task, augment=False, splits=None, feats=None, arrays=None):
         self.task, self.augment = task, augment

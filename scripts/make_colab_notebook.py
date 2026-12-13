@@ -1,12 +1,6 @@
 """Makes a Colab notebook for any job list, from the phase 3 Colab notebook Joan wrote.
 
   python scripts/make_colab_notebook.py jobs/phase4_5_mtl.txt notebooks/phase4_5_colab.ipynb "Phases 4 and 5: multi-task models"
-
-The setup cells (GPU check, Drive, code from a git bundle, packages, data, tests, smoke test) are kept as
-they are. The training cell runs every line of the job file instead of the fixed single-task loop, and the
-results cells rebuild the overview notebook and zip the new files for committing.
-Checkpoints and logs live on Drive, and result files are copied to Drive after every run, so after a
-disconnect "Run all" continues where it stopped.
 """
 import sys
 from pathlib import Path

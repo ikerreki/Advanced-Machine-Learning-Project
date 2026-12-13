@@ -1,9 +1,4 @@
-"""Decoder heads. One design (FPNHead) is used by every ResNet-based model in the project,
-so differences between models come from the encoder/sharing scheme, not the decoder.
-
-Also holds the small output activations (positive depth, unit normals) and the
-DINOv2 teacher head.
-"""
+"""Decoder heads. One design (FPNHead) is used by every ResNet-based model in the project,"""
 import torch.nn as nn
 import torch.nn.functional as F
 
@@ -25,8 +20,7 @@ def conv_bn_relu(cin, cout, k=3):
 
 
 class FPNHead(nn.Module):
-    """Light FPN decoder: lateral 1x1 convs, top-down upsample-and-add, one 3x3 conv,
-    a final 1x1 conv to the task channels, then bilinear upsampling to the input size."""
+    """Light FPN decoder: lateral 1x1 convs, top-down upsample-and-add, one 3x3 conv,"""
 
     def __init__(self, task, in_channels=(64, 128, 256, 512), width=128):
         super().__init__()
@@ -47,8 +41,7 @@ class FPNHead(nn.Module):
 
 
 class DinoHead(nn.Module):
-    """Teacher head on frozen DINOv2 patch features (B, 4*768, 20, 27):
-    1x1 conv -> BN -> ReLU -> upsample x4 -> 3x3 conv -> BN -> ReLU -> 1x1 conv -> resize."""
+    """Teacher head on frozen DINOv2 patch features (B, 4*768, 20, 27):"""
 
     def __init__(self, task, in_channels=4 * 768, width=256):
         super().__init__()
@@ -63,10 +56,7 @@ class DinoHead(nn.Module):
         x = self.refine(x)
         y = self.out(x)                       # (B, C, 4*20, 4*27) = (B, C, 80, 108)
         if low_res:
-            # Raw output before the last (bilinear) upsampling. For segmentation logits,
-            # upsampling these later gives exactly the full-resolution logits, so the teacher
-            # cache can be 14x smaller. Not finalised: callers that need depth/normals use
-            # the full-resolution path.
+            # 80x108 logits, upsampled later (same result, 14x smaller teacher cache)
             return y
         y = F.interpolate(y, size=out_size, mode="bilinear", align_corners=False)
         return y if return_logits_only else finalize(self.task, y)

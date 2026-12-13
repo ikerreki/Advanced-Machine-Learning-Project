@@ -1,24 +1,4 @@
-"""NYUv2 data: one-off conversion from Hugging Face, cleaning, splits, augmentation.
-
-Why a conversion step: the Hugging Face copy (`tanganke/nyuv2`) stores everything as
-float32 lists (6.4 GB once loaded). We convert it once to plain .npy arrays under
-data/nyuv2/, which are smaller, load with memory mapping, and are easy to copy to the
-cluster without the `datasets` library.
-
-Naming: HF "train" (795 images) -> our "train" + "val" (fixed 90/10 split, data/splits.json).
-        HF "val"   (654 images) -> our "test" (only for final numbers).
-
-Cleaning rules (verified facts and reasons in docs/phase1_data.md):
-  * segmentation: 13 classes 0..12; RAW_SEG_IGNORE marks unlabelled pixels -> invalid.
-  * depth: metres, not normalised; zero or non-finite -> invalid (set to 0).
-  * normals: zero or non-finite vectors -> invalid (set to 0); valid ones re-normalised.
-  * image: [0,1] RGB, then ImageNet mean/std normalisation.
-Every sample carries one bool valid mask per task; every loss and metric uses them.
-
-Horizontal flip: image, seg, depth and masks are mirrored; normals are mirrored AND the
-horizontal component (channel NORMAL_X_CHANNEL) is negated. Verified in tests/test_data.py
-and scripts/check_flip.py.
-"""
+"""NYUv2 data: one-off conversion from Hugging Face, cleaning, splits, augmentation."""
 import json
 from pathlib import Path
 
@@ -42,7 +22,6 @@ CLASS_NAMES = ["bed", "books", "ceiling", "chair", "floor", "furniture", "object
                "picture", "sofa", "table", "tv", "wall", "window"]  # standard NYUv2-13 order
 
 
-# ---------------------------------------------------------------- cleaning
 
 def clean_seg(seg_raw):
     """(H, W) raw labels -> (labels int64 with invalid set to 0, valid bool)."""
@@ -77,13 +56,9 @@ def clean_image(image_raw):
     return np.clip(img, 0.0, 1.0)
 
 
-# ---------------------------------------------------------------- flip
 
 def hflip_normal(normal):
-    """Mirror a (3, H, W) normal map left-right and negate its horizontal component.
-
-    Mirroring the scene turns a surface facing left into one facing right, so the
-    x component changes sign; y (vertical) and z (depth axis) are unchanged."""
+    """Mirror a (3, H, W) normal map left-right and negate its horizontal component."""
     out = normal[..., ::-1].copy()
     out[NORMAL_X_CHANNEL] *= -1.0
     return out
@@ -102,7 +77,6 @@ def hflip_sample(sample: dict) -> dict:
     return out
 
 
-# ---------------------------------------------------------------- splits
 
 def make_splits(n_train_total=795, n_test=654, val_fraction=0.1, seed=0, path=SPLITS_FILE):
     """Random but fixed train/val split of the official train set; saved to data/splits.json."""
@@ -125,14 +99,12 @@ def load_splits(path=SPLITS_FILE):
     return json.loads(path.read_text())
 
 
-# ---------------------------------------------------------------- conversion
 
 RAW_DIR = ROOT / "data" / "raw"
 
 
 def load_raw_split(hf_split):
-    """The Hugging Face split ('train' or 'val') as numpy. Uses the parquet files in
-    data/raw/ (from scripts/prepare_data.py) if they are there, else the Hub."""
+    """The Hugging Face split ('train' or 'val') as numpy. Uses the parquet files in"""
     from datasets import load_dataset
 
     files = sorted(RAW_DIR.glob(f"{hf_split}-*.parquet"))
@@ -145,10 +117,7 @@ def load_raw_split(hf_split):
 
 
 def convert_from_hf(out_dir=DATA_DIR, hf_splits=("train", "val")):
-    """Reads tanganke/nyuv2 and writes cleaned compact arrays:
-    {source}_image.npy uint8 (N,3,H,W), {source}_seg.npy uint8 (255 = ignore),
-    {source}_depth.npy float32 (N,1,H,W), {source}_normal.npy float16 (N,3,H,W),
-    for source in ('train', 'test'). Invalid depth/normal pixels are stored as 0."""
+    """Reads tanganke/nyuv2 and writes cleaned compact arrays:"""
     from tqdm import tqdm
 
     out_dir = Path(out_dir)
@@ -175,22 +144,9 @@ def convert_from_hf(out_dir=DATA_DIR, hf_splits=("train", "val")):
             a.flush()
 
 
-# ---------------------------------------------------------------- dataset
 
 class NYUv2(Dataset):
-    """Returns cleaned, aligned tensors for one split ('train', 'val' or 'test').
-
-    Item keys: image (3,H,W) float normalised; seg (H,W) long; depth (1,H,W) metres;
-    normal (3,H,W) unit; seg_valid / depth_valid / normal_valid (H,W) bool; index int.
-
-    tasks: which label sets to return. Phase 7 uses this to make sure a cross-task
-    student never receives the labels of the other task.
-    extra: {name: array or .npy path, shape (N, C, H, W)} indexed like the source split,
-    e.g. cached teacher outputs; they are flipped together with the image.
-
-    Files are opened lazily (memory-mapped) inside each DataLoader worker. Passing open
-    memmaps to workers would copy the whole arrays on Windows, where workers are spawned.
-    """
+    """Returns cleaned, aligned tensors for one split ('train', 'val' or 'test')."""
 
     def __init__(self, split, augment=False, tasks=TASKS, data_dir=DATA_DIR, splits=None,
                  extra=None, color_jitter=0.0, arrays=None):
@@ -275,7 +231,6 @@ def make_synthetic_arrays(n=8, h=32, w=48, seed=0):
             "depth": depth, "normal": normal.astype(np.float16)}
 
 
-# ---------------------------------------------------------------- visualisation
 
 _PALETTE = np.array([
     [0, 0, 0], [128, 64, 128], [244, 35, 232], [70, 70, 70], [102, 102, 156], [190, 153, 153],

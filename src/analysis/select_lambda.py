@@ -1,15 +1,6 @@
 """Phase 5: choose the soft-sharing weight lambda on the validation set (seed 0 only).
 
   python src/analysis/select_lambda.py
-
-Reads results/mtl_soft_l2_lam<lambda>_seed0.json (from jobs/phase5_mtl_soft_lambda.txt), scores
-each lambda by its VAL delta_m against the single-task baselines of seed 0 (the same rule
-train.py uses to pick epochs), and writes:
-  docs/phase5_lambda_selection.md   the table, for the report
-  jobs/phase5_mtl_soft_seeds.txt    seeds 1 and 2 with the chosen lambda
-The test set is not read here, so the choice cannot leak test information.
-Note: val has only 80 images, so small differences between lambdas may be noise; the table
-shows the per-task changes so this can be judged.
 """
 import argparse
 import json

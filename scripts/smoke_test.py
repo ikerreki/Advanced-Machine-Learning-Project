@@ -1,7 +1,4 @@
-"""Phase 0 smoke test: GPU model, memory, versions, and a tiny forward/backward pass.
-Prints a JSON summary that goes into docs/phase0_environment.md.
-Usage: python scripts/smoke_test.py
-"""
+"""Phase 0 smoke test: GPU model, memory, versions, and a tiny forward/backward pass."""
 import json
 import platform
 import subprocess

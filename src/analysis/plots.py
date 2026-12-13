@@ -1,9 +1,4 @@
-"""All figures for the report and the talks, in one place.
-
-The notebook and the scripts call these functions, so a figure looks the same wherever it
-is made. Every function returns the matplotlib Figure; pass save="name" to also write
-docs/figures/<name>.png. Colours: one fixed colour per task and per method family.
-"""
+"""All figures for the report and the talks, in one place."""
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -36,7 +31,6 @@ def _save(fig, save):
     return fig
 
 
-# ---------------------------------------------------------------- data
 
 def normals_to_rgb(n):
     """(3, H, W) unit normals -> (H, W, 3) colours; invalid (zero) pixels black."""
@@ -117,7 +111,6 @@ def flip_demo(image, normal, save=None):
     return _save(fig, save)
 
 
-# ---------------------------------------------------------------- training
 
 def training_curves(groups: dict, task, metric=None, save=None, title=None):
     """Train loss (top) and val metric (bottom) per epoch; one colour per group, one line per seed."""
@@ -142,8 +135,7 @@ def training_curves(groups: dict, task, metric=None, save=None, title=None):
 
 
 def metric_bars(rows: dict, task, metric=None, split="test", reference=None, save=None, title=None, colors=None):
-    """Mean over seeds with std error bars, one bar per row, seeds as dots.
-    reference: optional {label: value} drawn as dashed horizontal lines (e.g. trivial baseline)."""
+    """Mean over seeds with std error bars, one bar per row, seeds as dots."""
     metric = metric or MAIN_METRIC[task]
     labels = [l for l, runs in rows.items() if len(values(runs, task, metric, split))]
     fig, ax = plt.subplots(figsize=(max(4, 1.1 * len(labels) + 2), 3.4))
@@ -215,8 +207,7 @@ def loss_scales(runs, tasks=TASKS, save=None):
 
 
 def gradient_conflict(runs, save=None, smooth=5):
-    """Cosine similarity between task gradients on the shared encoder over training.
-    Below 0 = the tasks pull the shared weights in opposite directions."""
+    """Cosine similarity between task gradients on the shared encoder over training."""
     fig, ax = plt.subplots(figsize=(6.5, 3.2))
     pairs = [k for k in runs[0]["grad_cos"][0] if k != "step"] if runs and runs[0]["grad_cos"] else []
     for p in pairs:
@@ -237,8 +228,7 @@ def gradient_conflict(runs, save=None, smooth=5):
 
 
 def alpha_matrices(run, tasks=TASKS, save=None):
-    """Learned cross-stitch mixing weights (last epoch), one 3x3 matrix per ResNet stage.
-    Row = task receiving features, column = task they come from."""
+    """Learned cross-stitch mixing weights (last epoch), one 3x3 matrix per ResNet stage."""
     alphas = np.array(run["history"][-1]["alpha"])
     fig, axes = plt.subplots(1, len(alphas), figsize=(3.1 * len(alphas), 3))
     names = [{"seg": "seg", "depth": "depth", "normal": "normals"}[t] for t in tasks]
@@ -256,11 +246,9 @@ def alpha_matrices(run, tasks=TASKS, save=None):
     return _save(fig, save)
 
 
-# ---------------------------------------------------------------- predictions
 
 def prediction_grid(samples, columns, save=None, title=None):
-    """samples: list of dicts with the keys named in columns; columns: [(key, kind, title)] where kind is
-    'image', 'seg', 'depth' or 'normal'. Missing keys are left blank."""
+    """samples: list of dicts with the keys named in columns; columns: [(key, kind, title)] where kind is"""
     from src.data import seg_colormap
     fig, axes = plt.subplots(len(samples), len(columns), figsize=(2.9 * len(columns), 2.3 * len(samples)))
     axes = np.atleast_2d(axes)
@@ -289,13 +277,11 @@ def prediction_grid(samples, columns, save=None, title=None):
     return _save(fig, save)
 
 
-# ---------------------------------------------------------------- multi-task (phases 4-5)
+# multi-task plots (phases 4-5)
 
 def pair_transfer_matrix(pair_deltas: dict, save=None,
                          title="Task pairs with hard sharing: change of the row task (%, + = better)"):
-    """pair_deltas: {(task A, task B): {'delta_A': array, 'delta_B': array}} from the pair runs.
-    Cell (row A, column B) = mean change of task A's main metric when it shares the encoder with B,
-    against A's single-task baseline. Diagonal = the baseline itself (0)."""
+    """pair_deltas: {(task A, task B): {'delta_A': array, 'delta_B': array}} from the pair runs."""
     names = [t for t in TASKS if any(t in pair for pair in pair_deltas)]
     m = np.full((len(names), len(names)), np.nan)
     s = np.full_like(m, np.nan)

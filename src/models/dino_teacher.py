@@ -1,18 +1,4 @@
-"""Frozen DINOv2 ViT-B/14 backbone and the full teacher (backbone + DinoHead), phase 6.
-
-Why DINOv2: it is a self-supervised ViT trained by self-distillation without labels (DINO,
-Lecture 3) whose patch features are known to be strong for dense prediction. We use it
-as a frozen feature extractor (Transfer Learning lecture, "feature extraction"): no
-backbone weight is ever updated, only the small task heads are trained.
-
-Feature recipe (fixed for every task):
-  * input: the normalised 288x384 image is resized to 280x378, because the patch size is
-    14 and 288 is not divisible by 14 -> a 20 x 27 grid of patches;
-  * the patch tokens of the last 4 transformer blocks, each passed through DINOv2's final
-    LayerNorm (as DINOv2's own dense-prediction probes do), are concatenated along channels
-    and reshaped to a grid: (B, 4 * 768, 20, 27). The CLS token is dropped.
-DINOv2 uses the ImageNet mean/std normalisation, which is what src/data.py already applies.
-"""
+"""Frozen DINOv2 ViT-B/14 backbone and the full teacher (backbone + DinoHead), phase 6."""
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
@@ -60,8 +46,7 @@ class DinoBackbone(nn.Module):
 
 
 class DinoTeacher(nn.Module):
-    """Backbone + one DinoHead per task, used on raw images (latency, figures, GradCAM).
-    Training never uses it: heads are trained on cached features (src/train_teacher.py)."""
+    """Backbone + one DinoHead per task, used on raw images (latency, figures, GradCAM)."""
 
     def __init__(self, tasks, backbone=None):
         super().__init__()

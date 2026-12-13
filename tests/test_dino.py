@@ -1,5 +1,4 @@
-"""Phase 6: DINOv2 feature grid, frozen backbone, teacher caches and the feature dataset.
-Uses a tiny randomly initialised DINOv2 (same code path as the real one, no download)."""
+"""Phase 6: DINOv2 feature grid, frozen backbone, teacher caches and the feature dataset."""
 from types import SimpleNamespace
 
 import numpy as np

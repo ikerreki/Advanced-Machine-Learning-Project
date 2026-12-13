@@ -1,14 +1,6 @@
 """One command to get the data ready: download NYUv2, clean and convert it, check it.
 
   python scripts/prepare_data.py
-
-1. Downloads the 14 parquet files of tanganke/nyuv2 (about 3 GB) into data/raw/ and checks
-   each one against its SHA-256. Failed downloads are retried; complete files are skipped.
-2. Converts them to cleaned compact arrays in data/nyuv2/ (about 2.4 GB), see src/data.py.
-3. Uses the committed data/splits.json (train/val split), creating it only if missing.
-4. Checks shapes, value ranges and invalid-pixel fractions against the numbers recorded
-   in docs/phase1_data.md, so a broken download cannot go unnoticed.
-Safe to re-run; it only redoes what is missing.
 """
 import hashlib
 import os

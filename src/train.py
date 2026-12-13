@@ -1,34 +1,9 @@
-"""Generic training and evaluation loop for every ResNet18 experiment.
+"""Training loop for every ResNet18 experiment (single task, MTL, distillation students).
 
-One script covers single-task baselines, hard and soft multi-task models, and the
-distillation students, so that they all share exactly the same protocol. What
-differs between runs is only which heads exist and which signal trains each head:
-
-  --tasks          heads in the model
-  --label_tasks    heads trained with real labels (the only labels the loader returns)
-  --teacher_tasks  heads trained to imitate a cached teacher (weight --kd_alpha)
-  --eval_tasks     tasks evaluated on val/test and used to pick the best epoch
-                   (default: the main task, i.e. the first of --tasks, for --model student;
-                   label_tasks otherwise). This keeps V1-V4 strictly comparable: every
-                   student variant is selected and reported on its main task only.
-
-Examples
-  single-task:   --model single --tasks seg
-  hard MTL:      --model mtl_hard --tasks seg depth normal
-  soft MTL (L2): --model mtl_soft_l2 --tasks seg depth normal --soft_lambda 1e-2
-  V3 (seg<-depth teacher): --model student --tasks seg depth --label_tasks seg --teacher_tasks depth
-  V4 (seg + real depth):   --model student --tasks seg depth --label_tasks seg depth
-
-Distillation loss: L = L_A(real labels) + kd_alpha * L_KD (P5 used (1-a)*hard + a*soft;
-here kd_alpha is a free weight so the weight on task A is the same in V1 to V4).
-
-Cached teacher outputs (cache/teacher/<task>/train.npy) must be (795, C, h, w), indexed
-like the Hugging Face train split (the same index the images use), and hold the final
-teacher outputs (seg logits, depth in metres, unit normals). If h, w differ from the
-image size they are bilinearly upsampled here (normals re-normalised afterwards).
-
-Training is resumable: checkpoints/<name>/last.pt is written every few epochs and
-picked up automatically if the run is restarted.
+  python src/train.py --name single_seg_seed0 --model single --tasks seg --seed 0
+  python src/train.py --name mtl_hard_seed0 --model mtl_hard --tasks seg depth normal --seed 0
+  V3: python src/train.py --name x --model student --tasks seg depth --label_tasks seg --teacher_tasks depth
+  V4: python src/train.py --name x --model student --tasks seg depth --label_tasks seg depth
 """
 import argparse
 import json
@@ -57,7 +32,6 @@ from src.utils import count_params, measure_latency, save_result, set_seed  # no
 TEACHER_DIR = ROOT / "cache" / "teacher"
 
 
-# ---------------------------------------------------------------- setup
 
 def parse_args(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -72,8 +46,7 @@ def parse_args(argv=None):
     ap.add_argument("--eval_tasks", nargs="*", default=None)
     ap.add_argument("--kd_alpha", type=float, default=1.0)
     ap.add_argument("--kd_T", type=float, default=2.0)
-    # "sum" is the naive MTL loss used for every reported result. "uncertainty" (Kendall et al.,
-    # 2018) is kept only as an optional extra: it was not covered in the lectures.
+    # we report "sum"; "uncertainty" (Kendall 2018) is just an extra
     ap.add_argument("--weighting", default="sum", choices=["sum", "uncertainty"])
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--select_on", default="val", choices=["val"], help="checkpoint selection split (never test)")
@@ -97,9 +70,7 @@ def parse_args(argv=None):
         cfg["amp"] = False
     args.label_tasks = list(args.tasks) if args.label_tasks is None else args.label_tasks
     if args.eval_tasks is None:
-        # A student is judged only on its main task in every variant (V1-V4). Otherwise V4,
-        # which has labels for two tasks, would pick its epoch by the joint delta_m while
-        # V1-V3 pick it by task A alone, and the comparison would be unfair.
+        # students are always selected on task A only, so V1-V4 stay comparable
         args.eval_tasks = [args.tasks[0]] if args.model == "student" else list(args.label_tasks)
     for t in args.label_tasks + args.teacher_tasks + args.eval_tasks:
         assert t in args.tasks, f"task {t} has no head; add it to --tasks"
@@ -137,8 +108,7 @@ def make_loaders(args, cfg):
 
 
 def make_eval_loader(split, args, cfg, splits=None):
-    """Only the labels of the evaluated tasks are loaded. The test loader is built only
-    after training, so nothing during training can look at the test set."""
+    """Only the labels of the evaluated tasks are loaded. The test loader is built only"""
     ds = NYUv2(split, tasks=args.eval_tasks, splits=splits or load_splits())
     return DataLoader(ds, batch_size=cfg["batch_size"], num_workers=cfg["num_workers"],
                       pin_memory=args.device.startswith("cuda"))
@@ -165,7 +135,6 @@ def make_scheduler(opt, cfg, steps_per_epoch):
     return torch.optim.lr_scheduler.LambdaLR(opt, factor)
 
 
-# ---------------------------------------------------------------- losses
 
 class UncertaintyWeights(torch.nn.Module):
     """Kendall et al. (2018): L = sum_t exp(-s_t) L_t + s_t with learned s_t = log sigma_t^2."""
@@ -179,8 +148,7 @@ class UncertaintyWeights(torch.nn.Module):
 
 
 def match_size(target, size, task):
-    """Bilinearly resizes a cached teacher output (B, C, h, w) to the student output size.
-    Does nothing when the cache is already at full resolution."""
+    """Bilinearly resizes a cached teacher output (B, C, h, w) to the student output size."""
     if tuple(target.shape[-2:]) == tuple(size):
         return target
     target = F.interpolate(target, size=size, mode="bilinear", align_corners=False)
@@ -194,7 +162,7 @@ def compute_losses(out, batch, args):
     for t in args.teacher_tasks:
         target = match_size(batch[f"teacher_{t}"].float(), out[t].shape[-2:], t)
         everywhere = torch.ones(target.shape[0], *target.shape[-2:], dtype=torch.bool, device=target.device)
-        # The teacher predicts every pixel, so no ground-truth mask of task t is used here.
+        # teacher output is defined everywhere, no label mask needed
         kd[t] = KD_LOSS[t](out[t], target, everywhere, args.kd_T) if t == "seg" else KD_LOSS[t](out[t], target, everywhere)
     return label, kd
 
@@ -211,7 +179,6 @@ def gradient_cosines(model, losses):
             for i, a in enumerate(names) for b in names[i + 1:]}
 
 
-# ---------------------------------------------------------------- evaluation
 
 @torch.no_grad()
 def evaluate(model, loader, tasks, device, amp_dtype=None, limit=None):
@@ -229,8 +196,7 @@ def evaluate(model, loader, tasks, device, amp_dtype=None, limit=None):
 
 
 def selection_score(metrics, reference):
-    """Higher is better. One task: its main metric (sign-adjusted).
-    Several tasks: delta_m against the single-task val numbers (or the first epoch if those are missing)."""
+    """Higher is better. One task: its main metric (sign-adjusted)."""
     if len(metrics) == 1:
         t = next(iter(metrics))
         m = MAIN_METRIC[t]
@@ -247,7 +213,6 @@ def load_reference(args):
     return ref if len(ref) == len(args.eval_tasks) else None
 
 
-# ---------------------------------------------------------------- main
 
 def main(argv=None):
     args, cfg = parse_args(argv)
@@ -280,9 +245,7 @@ def main(argv=None):
             weighter.load_state_dict(ck["weighter"])
         state = ck["state"]
         torch.set_rng_state(ck["rng_cpu"]); np.random.set_state(ck["rng_np"])
-        # best.pt on disk may come from epochs after this checkpoint, i.e. from the run that
-        # was interrupted and is now being redone. Restore the best weights that belong to
-        # the resumed state, so the final evaluation and best_epoch always agree.
+        # best.pt may be newer than last.pt, so restore the best weights saved with this state
         best_state = ck.get("best_model")
         if best_state is not None:
             torch.save(best_state, best_path)

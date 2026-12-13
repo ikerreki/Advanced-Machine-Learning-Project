@@ -1,5 +1,4 @@
-"""Tables and plots run on fake results shaped like every planned phase, so the notebook does
-not break when real results arrive. The fake files live in a temporary folder only."""
+"""Tables and plots run on fake results shaped like every planned phase, so the notebook does"""
 import json
 
 import matplotlib

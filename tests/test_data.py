@@ -56,8 +56,7 @@ def test_clean_image_range():
 
 
 def _plane_depth_and_normals(h=24, w=32, f=20.0, n_true=(0.4, -0.3, -0.866), d0=3.0):
-    """Depth of a 3D plane n.X = -d0 seen by a pinhole camera, and its normal map
-    (x = right, y = down, z = forward; the normal is constant)."""
+    """Depth of a 3D plane n.X = -d0 seen by a pinhole camera, and its normal map"""
     n_true = np.asarray(n_true) / np.linalg.norm(n_true)
     u, v = np.meshgrid(np.arange(w) - (w - 1) / 2, np.arange(h) - (h - 1) / 2)
     rays = np.stack([u / f, v / f, np.ones_like(u)], 0)        # (3, H, W)

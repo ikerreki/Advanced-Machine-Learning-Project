@@ -1,12 +1,4 @@
-"""Evaluation metrics for the three NYUv2 tasks, plus delta_m.
-
-Every metric only looks at valid pixels (the per-task masks built in data.py).
-Metrics are accumulated over a whole split and computed once at the end, so a
-big image and a small image weigh by their number of pixels, and mIoU comes
-from one confusion matrix (not an average of per-image mIoUs).
-
-Shapes used below: B batch, C classes, H x W pixels. Masks are bool (B, H, W).
-"""
+"""Evaluation metrics for the three NYUv2 tasks, plus delta_m."""
 import math
 
 import torch
@@ -93,11 +85,7 @@ class DepthMeter:
 
 
 class NormalMeter:
-    """Angular error between predicted and true normals, in degrees.
-
-    The median needs all errors; storing ~70M floats for the test set is wasteful, so
-    we keep a histogram with 0.01 degree bins. The median is exact to 0.01 degrees.
-    """
+    """Angular error between predicted and true normals, in degrees."""
 
     BIN = 0.01
 
@@ -142,13 +130,7 @@ def relative_change(value: float, baseline: float, metric: str) -> float:
 
 
 def delta_m(results: dict, baseline: dict, metrics: dict = None) -> dict:
-    """Multi-task performance change versus the single-task baselines.
-
-    results / baseline: {task: {metric: value}}.
-    metrics: {task: [metric names]} to include; default is MAIN_METRIC per task.
-    Returns the per-task average change and the overall average ("delta_m"),
-    all in %, positive meaning better than the baseline.
-    """
+    """Multi-task performance change versus the single-task baselines."""
     if metrics is None:
         metrics = {task: [MAIN_METRIC[task]] for task in results if task in baseline}
     per_task = {}

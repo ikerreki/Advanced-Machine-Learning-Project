@@ -1,9 +1,4 @@
-"""Hard parameter sharing: one ResNet18 encoder, one FPN head per task.
-
-With a single task this is exactly the single-task baseline (see single_task.py),
-and with a main task plus an auxiliary task it is the distillation student
-(see student.py). Using one class for all three keeps them strictly comparable.
-"""
+"""Hard parameter sharing: one ResNet18 encoder, one FPN head per task."""
 import torch.nn as nn
 
 from .encoder import ResNet18Encoder

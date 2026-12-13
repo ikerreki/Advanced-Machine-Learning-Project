@@ -1,8 +1,4 @@
-"""Small helpers shared by every script: seeding, git hash, result files.
-
-They live in one place so that every experiment is seeded and logged the same way,
-which is what makes runs comparable (see the fairness rules in the build instructions).
-"""
+"""Small helpers shared by every script: seeding, git hash, result files."""
 import json
 import os
 import random
@@ -17,8 +13,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 
 
 def set_seed(seed: int) -> None:
-    """Seeds python, numpy and torch. cudnn stays non-deterministic for speed;
-    seed-to-seed variation is measured with 3 seeds anyway."""
+    """Seeds python, numpy and torch. cudnn stays non-deterministic for speed;"""
     random.seed(seed)
     np.random.seed(seed)
     torch.manual_seed(seed)

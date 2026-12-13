@@ -1,13 +1,6 @@
 """Runs a job list one run after another, on any machine (Windows, Linux, Colab, the VM).
 
   python scripts/run_jobs.py jobs/phase4_5_mtl.txt
-
-Each non-empty, non-comment line of the job file is one `python src/train.py ...` command.
-- A run whose results/<name>.json already exists is skipped, and an interrupted run resumes
-  from its last checkpoint, so after a crash or disconnect just start the same command again.
-- At the end it rebuilds the overview notebook (notebooks/project_overview.ipynb), which also
-  writes the figures to docs/figures/. Use --no_notebook to skip that.
-It uses the Python that runs this script, so activate the project's environment first.
 """
 import argparse
 import os

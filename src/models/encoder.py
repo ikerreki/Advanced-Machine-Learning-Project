@@ -1,9 +1,4 @@
-"""ResNet18 encoder (ImageNet weights, fully trainable) returning 4 feature maps.
-
-We keep strides 4, 8, 16, 32 so the FPN-style head can recover fine detail.
-The stem and the four stages are exposed separately because the cross-stitch
-model (mtl_soft.py) needs to mix features between stages.
-"""
+"""ResNet18 encoder (ImageNet weights, fully trainable) returning 4 feature maps."""
 import torch.nn as nn
 from torchvision.models import ResNet18_Weights, resnet18
 

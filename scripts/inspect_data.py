@@ -1,11 +1,4 @@
-"""Phase 1: look at the raw NYUv2 data from Hugging Face and write down what it really is.
-
-Goes over every image of both splits (only 1449, so no need to sample) and records
-dtypes, shapes, value ranges, ignore labels, invalid pixels and class frequencies.
-Writes docs/phase1_data_stats.json and the 6-example figure docs/figures/phase1_examples.png.
-
-Usage: python scripts/inspect_data.py [--limit N]
-"""
+"""Phase 1: look at the raw NYUv2 data from Hugging Face and write down what it really is."""
 import argparse
 import json
 import os

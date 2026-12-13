@@ -2,28 +2,6 @@
 
   python src/cache_dino.py features                 # 1. before training the heads
   python src/cache_dino.py predict --seed 0         # 2. after src/train_teacher.py
-
-1. features: runs the frozen backbone once over every image and stores the (3072, 20, 27)
-   feature grids as float16 under cache/dino/:
-     train.npy       (795, 3072, 20, 27)  all 795 official train images (our train + val)
-     train_flip.npy  (795, ...)           the same images flipped left-right (real flip
-                                          augmentation for the heads, not an approximation)
-     test.npy        (654, ...)
-   About 3.3 MB per image, so about 7.4 GB in total. The disk space is checked first.
-   Because the backbone is frozen, this is exactly what it would compute at every epoch;
-   caching turns head training from hours into minutes.
-
-2. predict: loads the trained head of each task (checkpoints/teacher_<task>_seed<k>/best.pt)
-   and stores the teacher outputs that src/train.py distils from, indexed like the images:
-     cache/teacher/seg/{train,test}.npy     logits at 80x108 (float16). src/train.py upsamples
-                                            them bilinearly, which gives exactly the
-                                            full-resolution logits (last head op is bilinear).
-     cache/teacher/depth/{train,test}.npy   depth in metres at 288x384 (float16)
-     cache/teacher/normal/{train,test}.npy  unit normals at 288x384 (float16)
-   Distillation flips these cached maps together with the image (src/data.py). That is an
-   approximation of running the teacher on the flipped image; it is stated in the docs.
-
-Both steps are skipped if their output already exists (delete the folder to redo them).
 """
 import argparse
 import json

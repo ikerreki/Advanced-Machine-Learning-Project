@@ -1,5 +1,4 @@
-"""Phases 4-5 analysis on fake results: lambda chosen on val only, summary tables and figures.
-The fake result files live in a temporary folder only."""
+"""Phases 4-5 analysis on fake results: lambda chosen on val only, summary tables and figures."""
 import json
 
 import matplotlib

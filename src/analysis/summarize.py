@@ -1,20 +1,6 @@
 """Summary after training: tables (mean and std over seeds) and figures, for every phase that has results.
 
   python src/analysis/summarize.py
-
-Phase 3: docs/results_phase3.md, docs/tables/phase3_single.tex, docs/figures/phase3_curves_<task>.png.
-Phases 4-5 (written as soon as any multi-task result exists):
-  docs/results_phase4_5.md                    tables: metrics, delta_m vs single-task, size and cost, task pairs
-  docs/tables/phase45_tables.tex              the same tables for the report
-  docs/figures/phase45_bars_<task>.png        single-task vs hard vs soft, per task
-  docs/figures/phase45_delta.png              delta per task and delta_m
-  docs/figures/phase4_loss_scales.png         do the summed losses have very different scales?
-  docs/figures/phase4_grad_conflict.png       cosine between task gradients on the shared encoder
-  docs/figures/phase4_pairs.png               E6: which task helps or hurts which (pairs)
-  docs/figures/phase5_lambda.png              choice of lambda on val (L2 soft sharing)
-  docs/figures/phase5_alpha.png               learned cross-stitch alpha matrices
-Test metrics everywhere; every epoch and lambda was chosen on val.
-Uses the same helpers as the notebook (src/analysis/results.py and plots.py).
 """
 import re
 import sys
