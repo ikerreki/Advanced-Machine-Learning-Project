@@ -1,2 +1,0 @@
-# AI usage log
-
